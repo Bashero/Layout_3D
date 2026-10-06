@@ -1,0 +1,1594 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UB Event Setup Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: full-bleed 3D venue; HUD floats in four corners; cards and debrief take the center. Single dark look in UB Jet Black + Bike Lane Green. */
+:root {
+  color-scheme: dark;
+  --ink: #0A0A0A;
+  --panel: rgba(12, 13, 12, 0.88);
+  --panel-solid: #121412;
+  --line: rgba(255, 255, 255, 0.10);
+  --fg: #FFFFFF;
+  --muted: #BFBFC4;
+  --dim: #8A8C90;
+  --green: #26C438;
+  --green-deep: #1C9A2B;
+  --green-wash: rgba(38, 196, 56, 0.14);
+  --red: #D92D20;
+  --red-wash: rgba(217, 45, 32, 0.16);
+  --amber: #F2A33A;
+  --amber-wash: rgba(242, 163, 58, 0.16);
+  --blue: #BDDEED;
+  --display: "Poppins", "Montserrat", "Segoe UI", system-ui, sans-serif;
+  --body: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 14px;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ink); color: var(--fg); font-family: var(--body); font-weight: 500; overflow: hidden; -webkit-font-smoothing: antialiased; }
+#app { position: fixed; inset: 0; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+button { font-family: inherit; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* ---------- HUD ---------- */
+.hud { position: absolute; z-index: 5; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.glass { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 12px 40px rgba(0,0,0,0.35); }
+
+#top { top: calc(12px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 12px; }
+.mark { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--fg); display: grid; place-items: center; font: 900 11px/1 var(--display); letter-spacing: 0.02em; flex: none; }
+.mark b { color: var(--green); font-weight: 900; }
+.brand-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brand-txt small { font: 800 10px/1 var(--display); letter-spacing: 0.22em; color: var(--muted); }
+.brand-txt strong { font: 800 15px/1.1 var(--display); letter-spacing: 0.01em; }
+.steps { display: flex; gap: 4px; margin-left: 6px; }
+.step { font: 700 10.5px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); padding: 7px 9px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.step.done { color: var(--green); }
+.step.active { color: var(--fg); border-color: var(--green); background: var(--green-wash); }
+
+.right-cluster { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; justify-content: flex-end; }
+.chip-btn { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 44px; color: var(--fg); font: 700 13px/1 var(--display); letter-spacing: 0.02em; cursor: pointer; }
+.chip-btn:hover { border-color: rgba(255,255,255,0.28); }
+.chip-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.chip-btn[aria-pressed="true"] { color: var(--green); }
+.clock { display: flex; align-items: center; gap: 12px; padding: 6px 14px; min-height: 44px; }
+.clock .time { font: 600 22px/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.clock .meta { display: flex; flex-direction: column; gap: 3px; }
+.clock .meta span { font: 600 10.5px/1.1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.clock .meta .due { color: var(--green); }
+.clock .meta .due.warn { color: var(--amber); }
+.clock .meta .due.late { color: #ff6b5e; }
+.wind { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 44px; font: 700 12px/1.1 var(--display); color: var(--muted); }
+.wind svg { width: 22px; height: 22px; stroke: var(--blue); fill: none; stroke-width: 1.6; stroke-linecap: round; }
+
+/* checklist */
+#check { left: 16px; top: calc(84px + env(safe-area-inset-top, 0px)); width: 300px; max-height: calc(100% - 210px); display: flex; flex-direction: column; overflow: hidden; }
+#check header { padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+#check header .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#check h3 { margin: 0; font: 800 13px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; }
+#check .count { font: 600 13px/1 var(--mono); color: var(--green); font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--green); border-radius: inherit; transition: width .35s ease; }
+#checkList { list-style: none; margin: 0; padding: 6px 8px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+#checkList li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 8px; border-radius: 9px; font-size: 12.5px; line-height: 1.35; }
+#checkList li .ic { width: 20px; height: 20px; border-radius: 50%; border: 1.6px solid var(--dim); display: grid; place-items: center; margin-top: 1px; }
+#checkList li .ic svg { width: 12px; height: 12px; stroke: var(--ink); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+#checkList li.pass .ic { background: var(--green); border-color: var(--green); }
+#checkList li.pass .ic svg { opacity: 1; }
+#checkList li.pass .lbl { color: var(--muted); }
+#checkList li .hint { display: block; color: var(--amber); font-size: 11.5px; margin-top: 3px; }
+#checkList li.pass .hint { display: none; }
+#checkList li.locked { opacity: .45; }
+#checkToggle { display: none; }
+
+/* bottom */
+#bottom { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+.controls { padding: 10px 14px; font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; max-width: 520px; }
+.controls kbd { font: 600 11px/1 var(--mono); color: var(--fg); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px; margin-right: 4px; background: rgba(255,255,255,0.05); }
+#sel { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; max-width: 560px; min-width: 0; flex: 1 1 340px; }
+#sel .txt { min-width: 0; flex: 1; }
+#sel strong { display: block; font: 800 15px/1.2 var(--display); }
+#sel p { margin: 3px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+#sel .tools { display: flex; gap: 6px; }
+.icon-btn { width: 44px; height: 44px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
+.icon-btn:hover { background: rgba(255,255,255,0.1); }
+.icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.btn { appearance: none; border: 0; border-radius: 12px; min-height: 48px; padding: 0 22px; font: 800 14px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: transform .1s ease, background .2s ease; }
+.btn:active { transform: scale(0.98); }
+.btn-go { background: var(--green); color: var(--fg); box-shadow: 0 8px 24px rgba(38,196,56,0.35); }
+.btn-go:hover { background: var(--green-deep); }
+.btn-ghost { background: rgba(255,255,255,0.06); color: var(--fg); border: 1px solid var(--line); }
+.btn-ghost:hover { background: rgba(255,255,255,0.12); }
+#readyBtn[disabled] { opacity: .4; cursor: not-allowed; box-shadow: none; }
+
+#tip { position: absolute; z-index: 6; pointer-events: none; padding: 9px 12px; max-width: 240px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+#tip strong { display: block; color: var(--fg); font: 700 13px/1.2 var(--display); margin-bottom: 3px; }
+
+#toast { position: absolute; z-index: 7; left: 50%; top: calc(86px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -8px); opacity: 0; transition: opacity .25s ease, transform .25s ease; padding: 11px 16px; font: 600 13px/1.35 var(--display); max-width: min(520px, calc(100% - 32px)); text-align: center; pointer-events: none; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast.good { border-color: rgba(38,196,56,0.6); }
+#toast.bad { border-color: rgba(217,45,32,0.7); }
+
+/* ---------- Modal / cards ---------- */
+#modal { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(5, 6, 5, 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); overflow-y: auto; }
+.card { width: min(640px, 100%); background: var(--panel-solid); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 30px 80px rgba(0,0,0,0.55); overflow: hidden; animation: rise .35s cubic-bezier(.2,.8,.2,1); }
+.card.wide { width: min(900px, 100%); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.card-head { padding: 22px 26px 0; }
+.eyebrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 700 11px/1 var(--display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.eyebrow .t { font-family: var(--mono); letter-spacing: 0.04em; color: var(--green); font-size: 13px; }
+.eyebrow .tag { padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); }
+.eyebrow .tag.alert { border-color: rgba(242,163,58,0.5); color: var(--amber); }
+.card h1 { font: 900 clamp(30px, 5.4vw, 46px)/1.02 var(--display); letter-spacing: -0.02em; margin: 14px 0 0; text-wrap: balance; text-transform: uppercase; }
+.card h2 { font: 800 clamp(20px, 3.4vw, 25px)/1.2 var(--display); letter-spacing: -0.01em; margin: 12px 0 0; text-wrap: balance; }
+mark { background: var(--green); color: var(--fg); padding: 0 .18em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.card-body { padding: 14px 26px 24px; display: flex; flex-direction: column; gap: 16px; }
+.card-body > p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; max-width: 62ch; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; text-align: left; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--fg); font: 500 14px/1.45 var(--body); cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.opt:hover:not([disabled]) { border-color: rgba(38,196,56,0.6); background: var(--green-wash); }
+.opt .k { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); display: grid; place-items: center; font: 700 13px/1 var(--mono); color: var(--muted); }
+.opt[disabled] { cursor: default; }
+.opt.good { border-color: var(--green); background: var(--green-wash); }
+.opt.good .k { background: var(--green); color: var(--fg); border-color: var(--green); }
+.opt.partial { border-color: var(--amber); background: var(--amber-wash); }
+.opt.bad { border-color: var(--red); background: var(--red-wash); }
+.opt.dim { opacity: .45; }
+.fb { border-radius: 12px; padding: 14px 16px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); display: flex; flex-direction: column; gap: 8px; }
+.fb .verdict { font: 800 12px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; }
+.fb.good .verdict { color: var(--green); }
+.fb.partial .verdict { color: var(--amber); }
+.fb.bad .verdict { color: #ff6b5e; }
+.fb p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--fg); }
+.fb .lesson { color: var(--muted); font-size: 13px; }
+.fb .lesson b { color: var(--green); font-weight: 700; }
+.actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+.sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.sheet div { padding: 11px 14px; border-bottom: 1px solid var(--line); min-width: 0; }
+.sheet div:nth-child(odd) { border-right: 1px solid var(--line); }
+.sheet div:nth-last-child(-n+2) { border-bottom: 0; }
+.sheet dt { font: 700 10px/1 var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+.sheet dd { margin: 0; font-size: 13.5px; line-height: 1.35; }
+.sheet dd b { font-family: var(--mono); font-weight: 600; color: var(--green); }
+.sample { display: inline-block; font: 700 10px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--amber); border: 1px solid rgba(242,163,58,0.45); border-radius: 6px; padding: 4px 7px; }
+.weights { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.weights div { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.weights b { font: 600 24px/1 var(--mono); color: var(--fg); }
+.weights span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.brief-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.brief-list li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 13.5px; line-height: 1.5; color: var(--fg); }
+.brief-list li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin: 6px 0 0 6px; }
+.brief-list li.warn::before { background: var(--red); }
+.team-only { border: 1px solid rgba(217,45,32,0.5); background: var(--red-wash); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+.team-only b { color: #ff8a80; font: 800 11px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; display: block; margin-bottom: 5px; }
+
+/* debrief */
+.deb-top { display: grid; grid-template-columns: 170px 1fr; gap: 24px; align-items: center; }
+.ring { position: relative; width: 170px; height: 170px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .num { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .num b { font: 600 46px/1 var(--mono); display: block; }
+.ring .num span { font: 700 10px/1 var(--display); letter-spacing: .18em; color: var(--muted); text-transform: uppercase; }
+.grade { font: 900 clamp(24px, 4vw, 34px)/1.05 var(--display); text-transform: uppercase; letter-spacing: -0.01em; margin: 0; }
+.subs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-top: 14px; }
+.subs div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.subs b { font: 600 20px/1 var(--mono); }
+.subs b small { color: var(--dim); font-size: 13px; }
+.subs span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+.deb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.deb-col h4 { margin: 0 0 8px; font: 800 12px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.deb-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.deb-col li { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; line-height: 1.45; display: grid; grid-template-columns: 10px 1fr; gap: 10px; }
+.deb-col li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; background: var(--red); }
+.deb-col li.ok::before { background: var(--green); }
+.deb-col li.mid::before { background: var(--amber); }
+.deb-col li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.best { font: 600 12px/1.4 var(--display); color: var(--muted); }
+.best b { font-family: var(--mono); color: var(--green); }
+
+/* playbook drawer */
+#book { position: absolute; z-index: 25; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--panel-solid); border-left: 1px solid var(--line); box-shadow: -30px 0 80px rgba(0,0,0,0.5); display: flex; flex-direction: column; transform: translateX(102%); transition: transform .35s cubic-bezier(.2,.8,.2,1); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+#book.open { transform: none; }
+#book header { padding: 20px 22px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+#book header h2 { margin: 6px 0 0; font: 900 24px/1.05 var(--display); text-transform: uppercase; }
+#book header p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+#bookList { overflow-y: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 8px; }
+.pb { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.pb summary { list-style: none; cursor: pointer; padding: 13px 14px; display: grid; grid-template-columns: 34px 1fr 16px; gap: 12px; align-items: center; }
+.pb summary::-webkit-details-marker { display: none; }
+.pb summary .n { font: 600 12px/1 var(--mono); color: var(--green); width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); display: grid; place-items: center; }
+.pb summary b { font: 700 14px/1.3 var(--display); display: block; }
+.pb summary small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.pb summary svg { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 1.8; transition: transform .2s; }
+.pb[open] summary svg { transform: rotate(180deg); }
+.pb ol { margin: 0; padding: 0 16px 14px 60px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--fg); }
+.pb ol li::marker { color: var(--green); font-family: var(--mono); font-weight: 600; }
+.pb[open] { border-color: rgba(38,196,56,0.45); background: rgba(38,196,56,0.04); }
+
+#loading { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--ink); font: 800 12px/1 var(--display); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+#loading .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 10px; animation: pulse 1s infinite alternate; }
+@keyframes pulse { to { opacity: .2; } }
+
+@media (max-width: 1100px) { .steps { display: none; } }
+@media (max-width: 760px) {
+  #top { gap: 8px; }
+  .brand { padding: 8px 12px 8px 10px; }
+  .brand-txt strong { font-size: 13px; }
+  .wind, .controls { display: none; }
+  .clock .time { font-size: 18px; }
+  .chip-btn .lbl { display: none; }
+  .chip-btn { padding: 0 12px; }
+  #check { width: auto; right: 16px; top: auto; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-height: 46%; }
+  #check.collapsed #checkList { display: none; }
+  #checkToggle { display: inline-flex; }
+  #sel { flex-basis: 100%; max-width: none; }
+  #bottom { flex-direction: column; align-items: stretch; }
+  #readyBtn { width: 100%; }
+  .deb-top { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .deb-cols { grid-template-columns: 1fr; }
+  .sheet { grid-template-columns: 1fr; }
+  .sheet div:nth-child(odd) { border-right: 0; }
+  .sheet div:nth-last-child(2) { border-bottom: 1px solid var(--line); }
+  .weights { grid-template-columns: 1fr; }
+  .card-head { padding: 18px 18px 0; }
+  .card-body { padding: 12px 18px 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .card, #book, #toast, .bar i { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <canvas id="scene" tabindex="0" aria-label="3D event site. Drag gear to move it, press R to rotate."></canvas>
+
+  <div class="hud" id="top">
+    <div class="brand glass">
+      <div class="mark" aria-hidden="true">U<b>∞</b>B</div>
+      <div class="brand-txt"><small>UNLIMITED BIKING</small><strong>Event Setup Trainer</strong></div>
+      <div class="steps" id="steps">
+        <span class="step" data-p="brief">Brief</span>
+        <span class="step" data-p="arrive">Arrive</span>
+        <span class="step" data-p="build">Build</span>
+        <span class="step" data-p="live">Live event</span>
+        <span class="step" data-p="debrief">Debrief</span>
+      </div>
+    </div>
+    <div class="right-cluster">
+      <div class="wind glass" title="Wind direction and speed">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>
+        <span id="windTxt">Wind W 8 mph</span>
+      </div>
+      <div class="clock glass" aria-live="polite">
+        <span class="time" id="clock">5:00</span>
+        <div class="meta"><span id="ampm">AM · Sample event</span><span class="due" id="due">Show ready 7:30</span></div>
+      </div>
+      <button class="chip-btn glass" id="labelsBtn" aria-pressed="true" title="Show or hide gear labels">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10l5 5-5 5H4z"/></svg><span class="lbl">Labels</span>
+      </button>
+      <button class="chip-btn glass" id="bookBtn" title="Open the field playbook">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h5M9 13h5"/></svg><span class="lbl">Playbook</span>
+      </button>
+    </div>
+  </div>
+
+  <aside class="hud glass" id="check" hidden>
+    <header>
+      <div class="row"><h3>Setup standard</h3><span class="count" id="checkCount">0/15</span></div>
+      <div class="bar"><i id="checkBar"></i></div>
+      <button class="btn btn-ghost" id="checkToggle" style="min-height:36px;font-size:11px">Show checklist</button>
+    </header>
+    <ul id="checkList"></ul>
+  </aside>
+
+  <div class="hud" id="bottom">
+    <div class="controls glass" id="controls">
+      <span><kbd>Drag</kbd>gear to move</span>
+      <span><kbd>R</kbd>rotate</span>
+      <span><kbd>Drag</kbd>ground to orbit</span>
+      <span><kbd>Scroll</kbd>zoom</span>
+    </div>
+    <div class="glass" id="sel" hidden>
+      <div class="txt"><strong id="selName">Item</strong><p id="selTip">Tip</p></div>
+      <div class="tools">
+        <button class="icon-btn" id="rotL" title="Rotate left (Shift+R)" aria-label="Rotate left"><svg viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M5 15a8 8 0 1 0 2-8.5L4 10"/></svg></button>
+        <button class="icon-btn" id="rotR" title="Rotate right (R)" aria-label="Rotate right"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6"/><path d="M19 15a8 8 0 1 1-2-8.5L20 10"/></svg></button>
+      </div>
+    </div>
+    <button class="btn btn-go" id="readyBtn" hidden>Mark show ready</button>
+  </div>
+
+  <div class="glass" id="tip" hidden></div>
+  <div class="glass" id="toast" role="status"></div>
+  <div id="modal" hidden><div id="modalInner"></div></div>
+
+  <aside id="book" aria-label="Field playbook">
+    <header>
+      <div>
+        <span class="eyebrow">Field playbook</span>
+        <h2>When the day <mark>goes sideways</mark></h2>
+        <p>What to do in the situations crews hit most. Read it before your first event, and come back to it any time during a run.</p>
+      </div>
+      <button class="icon-btn" id="bookClose" aria-label="Close playbook"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div id="bookList"></div>
+  </aside>
+
+  <div id="loading"><span><span class="dot"></span>Loading the venue</span></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   CONTENT: playbook, decision cards, sample event
+   ========================================================= */
+const PLAYBOOK = [
+  { t: "You don't know where to set up", s: 'No spot number, or the site has changed', d: [
+    'Call or text the event production contact on your ops plan before you unload anything.',
+    'Confirm the spot number, its size, which way the front faces, where the truck unloads and where it parks after.',
+    'Ask about no-go zones: fire lanes, medical, sponsor areas, power cables.',
+    'Ask for the site map and keep it on your phone. Never pick a spot yourself.' ] },
+  { t: 'Your spot is taken or smaller than planned', s: 'Another vendor, a cart, or a fence is in your footprint', d: [
+    'Stay friendly. Do not negotiate with the other vendor or move their gear.',
+    'Call production, show them your assignment and let them decide. Take a photo.',
+    'Keep building in the space you do have, check-in table first.',
+    'Tell your on-site manager what happened.' ] },
+  { t: 'Fire lane or emergency access', s: 'Red markings, cones, or a lane next to your spot', d: [
+    'Keep it 100% clear: no truck, no bikes, no bins, no line of customers.',
+    'If you have to cross it to unload, do it quickly and only with production’s OK.',
+    'Never leave the truck parked in it, even for a minute.' ] },
+  { t: 'Wind', s: 'Canopy lifting, flags spinning, gusts forecast', d: [
+    'Weight every tent leg before you hang the back wall or signs.',
+    'Park the truck on the windward side so it works as a wind block.',
+    'In strong gusts lower the canopy. If it is not safe, take it down and tell production.',
+    'Tie down flags, signs and loose paperwork.' ] },
+  { t: 'Rain, heat or lightning', s: 'Weather turns during the event', d: [
+    'Follow the event production weather call. They decide holds and closures.',
+    'Cover the laptop, tablets and paperwork. Move bikes off wet ground.',
+    'Lightning: get people into a building or vehicle. A tent is not shelter.',
+    'Heat: water and shade for the crew, and check in on each other.' ] },
+  { t: 'Wet or uneven ground', s: 'Puddles, mud, slopes inside your spot', d: [
+    'Keep check-in, electronics and bike racks off standing water and mud.',
+    'Use the dry part of the spot and leave the wet area empty.',
+    'If the spot is not usable, tell production early, not after you build.' ] },
+  { t: 'Running late', s: 'Traffic, truck issue, late warehouse departure', d: [
+    'Tell your manager and the production contact as soon as you know, with an ETA.',
+    'On arrival build check-in first so you can serve riders while the rest goes up.',
+    'Leaving the warehouse on time is the best fix. Load the truck the night before when you can.' ] },
+  { t: 'A rider is not on your list', s: '"I booked, but you don’t have my name"', d: [
+    'Search the hub by last name, email and phone, then check the partner’s rider list.',
+    'Found them: check them in as normal.',
+    'Not found: stay calm, take their details and booking proof, and call your manager before giving a bike.',
+    'Nobody leaves unsure of what happens next.' ] },
+  { t: 'Mechanical before a start', s: 'Flat, slipped chain, brake rub before a wave goes', d: [
+    'Ask for the rider’s start time. The earliest start goes first.',
+    'If the fix takes more than a few minutes, swap them onto a ready spare in their size.',
+    'Repair the original bike after they are on their way.' ] },
+  { t: 'Damaged helmet or gear', s: 'Cracked shell, broken strap, bent part', d: [
+    'Pull it out of service right away: red bag, broken-gear bin, away from clean helmets.',
+    'Never hand it out again, even if it looks fine.',
+    'Give the rider a replacement and note it for the warehouse.' ] },
+  { t: 'The line is long', s: 'Riders bunching up, start times approaching', d: [
+    'Split roles: one person checks in, one fits helmets and bike sizes.',
+    'Walk the line to pre-check names and get IDs and confirmations ready.',
+    'Use the dividers so the line never spills into the walkway.',
+    'Smile and keep people informed. Waiting is easier when they know how long.' ] },
+  { t: 'Someone asks for organizer contacts', s: 'A customer wants the race director’s number', d: [
+    'Organizer and production contacts are for the team only. Never share them.',
+    'Point customers to the event info booth or the event website.',
+    'Pass serious complaints to your manager with the customer’s details.' ] },
+  { t: 'The bike count is off at close', s: 'Fewer bikes back than went out', d: [
+    'Count every bike in against the hub before you load the truck.',
+    'If one is missing, check returns in the hub and contact the renter.',
+    'Tell your manager before you leave the site. Do not drive off with an open count.' ] }
+];
+
+const CARDS = {
+  arrive: { time: '6:30 AM', tag: 'Arrival', alert: true,
+    title: 'You pulled in on time, but nobody told you where to set up.',
+    body: 'Vendors are already unloading. Your ops plan has an arrival time and a show-ready time, but no spot number. There is an open patch of grass right next to the athlete walkway.',
+    opts: [
+      { t: 'Take the open patch by the walkway and start unloading before someone else does.', s: 0, fb: 'That patch could be a sponsor area, a medical zone or a fire lane. If production moves you, you tear down and rebuild against the clock.' },
+      { t: 'Wait at the truck until someone from the event comes to find you.', s: 0, fb: 'Waiting burns setup time and nobody is looking for you. Be the one who reaches out.' },
+      { t: 'Ask a volunteer nearby where the vendors go.', s: 0.5, fb: 'Volunteers are great for directions, but they rarely know spot assignments. Use them to find production, then confirm with production.' },
+      { t: 'Call the event production contact, confirm your spot, size and load-in route, and ask for the site map.', s: 1, fb: 'Right call. Production owns the site plan. Confirm the spot, the footprint, where the truck goes and any no-go zones before anything comes off the truck.' } ],
+    lesson: 'Never pick your own spot. Contact event production first, then unload.' },
+  wind: { time: '6:52 AM', tag: 'Weather', alert: true,
+    title: 'A gust from the west just lifted two legs of the canopy.',
+    body: 'Gusts are hitting 20 mph from the west. The tent is up but nothing is weighted yet. Riders start arriving in about 40 minutes.',
+    opts: [
+      { t: 'Have someone hold the leg and keep building. It will calm down.', s: 0, fb: 'A loose 10×10 canopy can flip and hurt someone. Holding it ties up a crew member and doesn’t make it safe.' },
+      { t: 'Weight every leg now, and park the truck on the west side as a wind block.', s: 1, fb: 'Exactly. Weights on all four legs first, then use the truck upwind. Lower the canopy if gusts get stronger.' },
+      { t: 'Take the tent down for the day and run check-in from the table.', s: 0.5, fb: 'Safe, but too early. Weighting and a wind block usually solve it. Take it down only if it is still unsafe after that, and tell production.' },
+      { t: 'Tie the legs to the light pole with bungees.', s: 0, fb: 'Venue fixtures are not anchors, and a bungee won’t hold a gust. Use proper weights.' } ],
+    lesson: 'Weight every leg before anything else, and use the truck as a wind block on the windward side.' },
+  vendor: { time: '7:08 AM', tag: 'Site conflict', alert: true,
+    title: 'A coffee cart just parked inside your spot.',
+    body: 'The cart owner says the volunteer told them to set up here. It is sitting in the back of your footprint and you still have gear to place.',
+    opts: [
+      { t: 'Tell them politely they’re in your spot and keep insisting until they move.', s: 0, fb: 'Arguing wastes time and rarely works, and you may not have the full picture. Let production make the call.' },
+      { t: 'Move your gear into the empty lane next to your spot.', s: 0, fb: 'That lane is the fire lane. Never build into it, even for a few minutes.' },
+      { t: 'Stay friendly, call production with your spot assignment and a photo, and keep building in the space you have.', s: 1, fb: 'Right. Production resolves it, you keep moving. Building check-in first means you are ready for riders either way.' },
+      { t: 'Call your manager and stop building until it’s sorted.', s: 0.5, fb: 'Telling your manager is good, but production is the one who can move the cart. And don’t stop building: the show-ready time doesn’t move.' } ],
+    lesson: 'Never negotiate a spot with another vendor. Production decides; you keep building.' },
+  flat: { time: '7:45 AM', tag: 'Mechanical',
+    title: 'A triathlete’s rental has a flat. Their wave starts at 8:10.',
+    body: 'The mechanic is in the middle of adjusting a saddle for another rider whose wave goes at 9:00.',
+    opts: [
+      { t: 'Swap the 8:10 rider onto a ready spare in their size now. The mechanic fixes the flat after.', s: 1, fb: 'Yes. Start time sets priority, and a spare gets them moving in a minute. Fix the original after.' },
+      { t: 'Ask them to wait. The mechanic will get to the flat next.', s: 0, fb: 'A tube change plus queue time can easily make them miss their wave.' },
+      { t: 'Have the mechanic drop the saddle job and fix the flat right away.', s: 0.5, fb: 'Prioritizing by start time is right, but a spare bike is faster than any repair.' },
+      { t: 'Give them a pump and let them sort it out.', s: 0, fb: 'A flat needs a repair, not air. And riders should never be left on their own with a problem.' } ],
+    lesson: 'Prioritize by start time. If the fix takes more than a few minutes, swap to a spare.' },
+  notlisted: { time: '7:52 AM', tag: 'Check-in',
+    title: '"I booked a bike, but you don’t have my name."',
+    body: 'A rider is at the table with no name on your printed list. They look stressed and their start is in an hour.',
+    opts: [
+      { t: 'Sorry, if you’re not on the list we can’t help you.', s: 0, fb: 'Never send a rider away before you’ve actually looked. Lists get out of date and names get misspelled.' },
+      { t: 'Give them any free bike so the line keeps moving.', s: 0.5, fb: 'Good instinct to help, but a bike with no record causes problems at return and in the count.' },
+      { t: 'Search the hub by last name, email and phone, check the partner list, then check them in or call your manager.', s: 1, fb: 'Right. Most "missing" riders turn up under a different email or a partner list. If not, your manager decides, and the rider knows what happens next.' },
+      { t: 'Tell them to email customer service and come back later.', s: 0, fb: 'Their start is in an hour. Solve it at the table.' } ],
+    lesson: 'Search the hub by name, email and phone plus the partner list. Nobody leaves unsure.' },
+  line: { time: '8:05 AM', tag: 'Customer flow',
+    title: 'The line is 20 riders deep and people are getting anxious.',
+    body: 'One person is checking riders in, fitting helmets and adjusting bikes. Some riders start in 40 minutes.',
+    opts: [
+      { t: 'Split roles: one person checks in, one fits helmets and sizes, and someone walks the line pre-checking names.', s: 1, fb: 'Right. Splitting roles and pre-checking the line roughly doubles your speed. Keep the line inside the dividers.' },
+      { t: 'Work faster and skip the helmet fitting.', s: 0, fb: 'Never skip safety steps. A badly fitted helmet is a real risk.' },
+      { t: 'Call riders up by start time, earliest first.', s: 0.5, fb: 'Helpful for the tightest starts, but it doesn’t make the line move faster. Pair it with splitting roles.' },
+      { t: 'Let the line spill into the walkway so more people fit.', s: 0, fb: 'The walkway is for athletes and emergency access. Keep the line inside your dividers.' } ],
+    lesson: 'Split roles and walk the line. Speed comes from organization, not from skipping steps.' },
+  helmet: { time: '9:30 AM', tag: 'Safety',
+    title: 'A rider returns a helmet with a cracked shell.',
+    body: 'They dropped it on the pavement. They want a replacement before heading back out.',
+    opts: [
+      { t: 'Put it back in the bin. It’s only a hairline crack.', s: 0, fb: 'Never. A cracked helmet won’t protect the next rider, even if it looks fine.' },
+      { t: 'Red bag it, put it in the broken-gear bin away from clean helmets, give a replacement and log it.', s: 1, fb: 'Exactly. That’s why the broken-gear bin sits apart from the clean helmets.' },
+      { t: 'Set it aside on the table to deal with later.', s: 0, fb: 'Gear on the table gets handed out by accident. Bag and isolate it right away.' },
+      { t: 'Give a replacement and throw the broken one in the trash.', s: 0.5, fb: 'The rider is safe, but the warehouse needs to log the damage. Red bag it so it comes back.' } ],
+    lesson: 'Damaged gear goes straight into the red bag and the isolated bin. It never goes out again.' },
+  contact: { time: '10:15 AM', tag: 'Customer care',
+    title: 'A customer wants the race director’s phone number.',
+    body: 'They’re unhappy about a course detour and know your team works with the organizer.',
+    opts: [
+      { t: 'Read them the number from your ops plan.', s: 0, fb: 'Organizer and production contacts are for the team only. Sharing them damages the partnership.' },
+      { t: 'Listen, point them to the event info booth or website, and pass it to your manager if it’s serious.', s: 1, fb: 'Right. Be helpful and send them to the official channel. The contact stays with the team.' },
+      { t: 'Tell them it’s not our problem.', s: 0, fb: 'Every customer interaction reflects on UB. Help them find the right place.' },
+      { t: 'Call the organizer yourself and hand over your phone.', s: 0, fb: 'That puts the organizer on the spot and uses the team-only line for a customer issue.' } ],
+    lesson: 'Organizer contacts are team-only. Send customers to the info booth or event website.' },
+  weather: { time: '11:40 AM', tag: 'Weather', alert: true,
+    title: 'Thunder in the distance. Production calls a weather hold.',
+    body: 'Riders are coming back early and asking whether they can wait under your tent.',
+    opts: [
+      { t: 'Keep everyone under the tent until it passes.', s: 0, fb: 'A tent is not lightning shelter, and its metal legs make it worse. Follow production’s shelter plan.' },
+      { t: 'Follow production’s shelter plan, send people to real shelter, cover the electronics and lower the canopy.', s: 1, fb: 'Yes. People first, then equipment. Production decides when it’s safe to reopen.' },
+      { t: 'Pack everything into the truck right away and leave.', s: 0, fb: 'You still have bikes out and riders to check in. Follow the hold, then the reopen or close call.' },
+      { t: 'Keep the rental counter open. It’s just a hold.', s: 0, fb: 'A hold means people go to shelter, including your crew.' } ],
+    lesson: 'Production makes the weather call. With lightning, a tent is not shelter.' },
+  countout: { time: '1:30 PM', tag: 'Close out',
+    title: '20 bikes went out. 19 are back.',
+    body: 'The truck is half loaded and the venue wants vendors gone by 2:30.',
+    opts: [
+      { t: 'Load up and leave. The office will sort it out Monday.', s: 0, fb: 'An open count gets harder to solve every hour. Resolve it on site.' },
+      { t: 'Check returns in the hub, contact the renter, and tell your manager before you leave.', s: 1, fb: 'Right. Most missing bikes are a rider still at the finish or a return that wasn’t scanned. Close the count before you drive off.' },
+      { t: 'Wait at the tent until it shows up.', s: 0.5, fb: 'Patience helps, but act: check the hub and contact the renter while you pack.' },
+      { t: 'Ask other vendors if they’ve seen a bike.', s: 0.5, fb: 'Fine as an extra step, but start with the hub and the renter’s contact.' } ],
+    lesson: 'Count every bike in against the hub. Never leave with an open count.' }
+};
+const BUILD_CARDS = ['wind', 'vendor'];
+const LIVE_CARDS = ['flat', 'notlisted', 'line', 'helmet', 'contact', 'weather', 'countout'];
+const CARD_WEIGHT = { arrive: 2 };
+
+/* =========================================================
+   GEOMETRY / WORLD CONSTANTS (1 unit = 1 ft; north = -z, walkway south)
+   ========================================================= */
+const SPOT = { x0: -25, x1: 25, z0: -18, z1: 18 };
+const FIRE = { x0: 19, x1: 27, z0: -50, z1: 20 };
+const PUDDLE = { x: -4, z: -10, r: 5.2 };
+const POLE = { x: 6, z: -4, hw: 0.6, hd: 0.6, rot: 0 };
+const WALK = { z0: 20, z1: 32 };
+const BUILD_START = 6 * 60 + 40, SHOW_READY = 7 * 60 + 30;
+const SEC_PER_MIN = 4;
+
+const ITEMS = [
+  { id: 'truck', name: 'Box truck', hw: 14, hd: 4, x: -14, z: -35, rot: 0, h: 13,
+    tip: '26′ box truck. Unload in staging, then park it inside your spot. On the windward side it doubles as a wind block.' },
+  { id: 'tent', name: 'UB tent', hw: 5, hd: 5, x: -38, z: -29, rot: 0, h: 11.5,
+    tip: '10×10 UB canopy, the hub of the site. Riders should spot it from the walkway. Weight every leg.' },
+  { id: 'table', name: 'Check-in table', hw: 3, hd: 1.25, x: -38, z: -37, rot: 0, h: 4.5,
+    tip: 'Laptop, rider lists and paperwork. Set it at the front edge of the tent, facing the walkway.' },
+  { id: 'staff', name: 'Event staff', hw: 0.8, hd: 0.8, x: -31.5, z: -37, rot: 0, h: 7,
+    tip: 'Runs check-in. Stays behind the table so riders always know who to ask.' },
+  { id: 'helmets', name: 'Helmet bin', hw: 1.5, hd: 1, x: -38, z: -41, rot: 0, h: 3.5,
+    tip: 'Clean helmets sorted by size. Keep it within reach of check-in.' },
+  { id: 'div1', name: 'Line divider', hw: 4, hd: 0.5, x: -38, z: -44.5, rot: 0, h: 4.2,
+    tip: 'Belt stanchions. Rotate two of them (R) so they form a lane that leads riders straight to the table.' },
+  { id: 'div2', name: 'Line divider', hw: 4, hd: 0.5, x: -38, z: -46.8, rot: 0, h: 4.2,
+    tip: 'Belt stanchions. Rotate two of them (R) so they form a lane that leads riders straight to the table.' },
+  { id: 'flag1', name: 'Teardrop flag', hw: 0.8, hd: 0.8, x: -31.5, z: -41.5, rot: 0, h: 12.5,
+    tip: 'Put the flags at the walkway edge, spread apart, so riders can find you from far away.' },
+  { id: 'flag2', name: 'Teardrop flag', hw: 0.8, hd: 0.8, x: -31.5, z: -45, rot: 0, h: 12.5,
+    tip: 'Put the flags at the walkway edge, spread apart, so riders can find you from far away.' },
+  { id: 'rackA', name: 'Bike rack A', hw: 5, hd: 3, x: 9, z: -27, rot: 0, h: 4.5,
+    tip: '10 rental bikes, fitted and ready. Close to check-in, never in the line.' },
+  { id: 'rackB', name: 'Bike rack B', hw: 5, hd: 3, x: 9, z: -34, rot: 0, h: 4.5,
+    tip: '10 rental bikes, fitted and ready. Close to check-in, never in the line.' },
+  { id: 'stand', name: 'Repair stand', hw: 1.2, hd: 3, x: 4, z: -42, rot: 0, h: 6,
+    tip: 'The mechanic’s workspace. Keep the tool chest and pump right next to it.' },
+  { id: 'tools', name: 'Tool chest', hw: 1.5, hd: 1, x: 8, z: -42, rot: 0, h: 4,
+    tip: 'Heavy tools. Sits next to the repair stand.' },
+  { id: 'pump', name: 'Floor pump', hw: 0.6, hd: 0.6, x: 11.5, z: -42, rot: 0, h: 4,
+    tip: 'Sits next to the repair stand.' },
+  { id: 'mech', name: 'Mechanic', hw: 0.8, hd: 0.8, x: 14.5, z: -42, rot: 0, h: 7,
+    tip: 'Close enough to talk to check-in, with tools at hand.' },
+  { id: 'broken', name: 'Broken gear', hw: 1.3, hd: 1.3, x: 9, z: -46.5, rot: 0, h: 4.5,
+    tip: 'Red bag for damaged gear. Isolate it at the back, far from clean helmets, so it never gets handed out.' }
+];
+const byId = {};
+ITEMS.forEach(o => { byId[o.id] = o; o.start = { x: o.x, z: o.z, rot: o.rot }; });
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const S = {
+  phase: 'brief', clock: 5 * 60, running: false, modal: false, busy: false,
+  spotKnown: false, answers: {}, fired: {}, selected: null, hover: null,
+  labels: true, cart: null, gust: 0, layout: null, submitAt: null,
+  storm: 0, stormGoal: 0
+};
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =========================================================
+   2D FOOTPRINT MATH (matches three.js rotation.y)
+   ========================================================= */
+function corners(o) {
+  const c = Math.cos(o.rot), s = Math.sin(o.rot);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+    const lx = a * o.hw, lz = b * o.hd;
+    return [o.x + lx * c + lz * s, o.z - lx * s + lz * c];
+  });
+}
+function axesOf(o) { const c = Math.cos(o.rot), s = Math.sin(o.rot); return [[c, -s], [s, c]]; }
+function overlap(A, B, eps = 0.05) {
+  const ca = corners(A), cb = corners(B);
+  for (const ax of [...axesOf(A), ...axesOf(B)]) {
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const p of ca) { const d = p[0] * ax[0] + p[1] * ax[1]; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
+    for (const p of cb) { const d = p[0] * ax[0] + p[1] * ax[1]; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
+    if (a1 - eps <= b0 || b1 - eps <= a0) return false;
+  }
+  return true;
+}
+const rectObb = r => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, hw: (r.x1 - r.x0) / 2, hd: (r.z1 - r.z0) / 2, rot: 0 });
+function inRect(o, r, eps = 0.05) { return corners(o).every(([x, z]) => x >= r.x0 - eps && x <= r.x1 + eps && z >= r.z0 - eps && z <= r.z1 + eps); }
+function hitsCircle(o, cx, cz, r) {
+  const dx = cx - o.x, dz = cz - o.z, c = Math.cos(o.rot), s = Math.sin(o.rot);
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  const qx = Math.max(-o.hw, Math.min(o.hw, lx)), qz = Math.max(-o.hd, Math.min(o.hd, lz));
+  return Math.hypot(lx - qx, lz - qz) < r;
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const isVert = o => Math.abs(Math.sin(o.rot)) > 0.9;
+const isHoriz = o => Math.abs(Math.cos(o.rot)) > 0.9;
+const inSpot = o => inRect(o, (o.id === 'flag1' || o.id === 'flag2') ? { ...SPOT, z1: 21.5 } : SPOT);
+const FIRE_OBB = rectObb(FIRE);
+const UNDER_TENT = new Set(['table', 'staff', 'helmets', 'tools', 'pump', 'mech', 'stand', 'broken', 'flag1', 'flag2', 'div1', 'div2']);
+function overlapsAny(o) {
+  if (overlap(o, POLE)) return 'the light pole';
+  if (S.cart && overlap(o, S.cart)) return 'the coffee cart';
+  for (const p of ITEMS) {
+    if (p === o) continue;
+    if ((o.id === 'tent' && UNDER_TENT.has(p.id)) || (p.id === 'tent' && UNDER_TENT.has(o.id))) continue;
+    if (overlap(o, p)) return p.name;
+  }
+  return null;
+}
+function itemProblems(o) {
+  const out = [];
+  if (overlap(o, FIRE_OBB)) out.push('in the fire lane');
+  if (hitsCircle(o, PUDDLE.x, PUDDLE.z, PUDDLE.r)) out.push('in standing water');
+  const ov = overlapsAny(o); if (ov) out.push('overlaps ' + ov);
+  return out;
+}
+
+/* =========================================================
+   LAYOUT STANDARD
+   ========================================================= */
+const names = arr => { const u = [...new Set(arr.map(o => o.name))]; return u.length > 3 ? u.slice(0, 3).join(', ') + ' +' + (u.length - 3) : u.join(', '); };
+function gated(bad, pre) {
+  if (bad.length) return [false, pre + names(bad)];
+  return ITEMS.every(inSpot) ? [true, ''] : [false, 'Scored once all gear is in your spot.'];
+}
+function queueZone() { const t = byId.table; return { x0: t.x - 5, x1: t.x + 5, z0: t.z + 1.5, z1: 20 }; }
+const CHECKS = [
+  { id: 'inspot', w: 6, label: 'All gear moved from staging into your spot',
+    fix: 'Unload everything from staging into the marked spot.',
+    test() { const out = ITEMS.filter(o => !inSpot(o)); return [!out.length, out.length ? 'Outside the spot: ' + names(out) : '']; } },
+  { id: 'fire', w: 6, label: 'Fire lane completely clear',
+    fix: 'Nothing goes in the fire lane: not the truck, not bikes, not the line.',
+    test() { const bad = ITEMS.filter(o => overlap(o, FIRE_OBB)); return gated(bad, 'In the fire lane: '); } },
+  { id: 'puddle', w: 3, label: 'Gear kept out of the standing water',
+    fix: 'Keep bikes, check-in and electronics on dry ground.',
+    test() { const bad = ITEMS.filter(o => hitsCircle(o, PUDDLE.x, PUDDLE.z, PUDDLE.r)); return gated(bad, 'In the water: '); } },
+  { id: 'clear', w: 3, label: 'Nothing stacked or blocking the light pole',
+    fix: 'Give every piece of gear its own footprint.',
+    test() { const bad = ITEMS.filter(o => overlapsAny(o)); return gated(bad, 'Overlapping: '); } },
+  { id: 'tent', w: 5, label: 'Tent in the front half, visible from the walkway',
+    fix: 'Put the tent toward the front of the spot so riders see it first.',
+    test() { const t = byId.tent; return [inSpot(t) && t.z >= -2, 'Move the tent toward the walkway (south) side.']; } },
+  { id: 'table', w: 5, label: 'Check-in table at the front edge of the tent',
+    fix: 'Line the table up with the tent’s front edge, facing the walkway.',
+    test() { const t = byId.table, tn = byId.tent, dz = t.z - tn.z;
+      return [inSpot(t) && isHoriz(t) && Math.abs(t.x - tn.x) <= 4 && dz >= 2 && dz <= 7.5, 'Table should sit across the front edge of the tent, long side facing riders.']; } },
+  { id: 'staff', w: 4, label: 'Event staff behind the check-in table',
+    fix: 'Staff stand behind the table, under the tent.',
+    test() { const s = byId.staff, t = byId.table; return [dist(s, t) <= 5 && s.z < t.z - 0.5, 'Place the staff right behind the table.']; } },
+  { id: 'helmets', w: 3, label: 'Helmet bin within reach of check-in',
+    fix: 'Helmets go next to the table so staff can fit riders right away.',
+    test() { const h = byId.helmets; return [inSpot(h) && dist(h, byId.table) <= 7, 'Move the helmet bin next to the table.']; } },
+  { id: 'queue', w: 5, label: 'Dividers form a lane leading to the table',
+    fix: 'Rotate both dividers to run toward the walkway, about 4–9 ft apart, starting at the table.',
+    test() { const a = byId.div1, b = byId.div2, t = byId.table, gap = Math.abs(a.x - b.x);
+      const startOk = d => d.z - 4 >= t.z + 0.5 && d.z - 4 <= t.z + 6 && d.z <= 21;
+      return [isVert(a) && isVert(b) && gap >= 4 && gap <= 9 && Math.abs((a.x + b.x) / 2 - t.x) <= 4 && startOk(a) && startOk(b),
+        !(isVert(a) && isVert(b)) ? 'Rotate both dividers (R) so they point toward the walkway.' : 'Set them side by side in front of the table, 4–9 ft apart.']; } },
+  { id: 'mechgroup', w: 4, label: 'Mechanic, stand, tools and pump together',
+    fix: 'Keep the whole mechanic station within a few steps.',
+    test() { const g = ['stand', 'tools', 'pump', 'mech'].map(i => byId[i]); const cx = g.reduce((a, o) => a + o.x, 0) / 4, cz = g.reduce((a, o) => a + o.z, 0) / 4;
+      const far = g.filter(o => Math.hypot(o.x - cx, o.z - cz) > 6); return [!far.length && g.every(inSpot), far.length ? 'Too spread out: ' + names(far) : 'Move the station inside the spot.']; } },
+  { id: 'mechnear', w: 3, label: 'Mechanic close to check-in, out of the line',
+    fix: 'Mechanic station 10–25 ft from the tent so they can talk, but out of the queue.',
+    test() { const s = byId.stand, d = dist(s, byId.tent), qz = queueZone(); const inQ = ['stand', 'tools', 'pump', 'mech'].some(i => overlap(byId[i], rectObb(qz)));
+      return [d >= 9 && d <= 25 && !inQ, inQ ? 'The station is in the customer line.' : d < 9 ? 'Too close to check-in. Give the mechanic room to work.' : 'Too far from the tent to talk.']; } },
+  { id: 'racks', w: 3, label: 'Bike racks near check-in, out of the line',
+    fix: 'Racks within about 25 ft of the tent and never in the queue.',
+    test() { const qz = rectObb(queueZone()); const r = [byId.rackA, byId.rackB];
+      const ok = r.every(o => inSpot(o) && dist(o, byId.tent) <= 26 && !overlap(o, qz)); return [ok, 'Bring both racks close to the tent, outside the queue lane.']; } },
+  { id: 'broken', w: 4, label: 'Broken gear isolated at the back',
+    fix: 'Red bin at the back, at least 16 ft from the tent and clean helmets.',
+    test() { const b = byId.broken; return [inSpot(b) && dist(b, byId.tent) >= 16 && dist(b, byId.helmets) >= 16 && b.z <= 4, 'Move the red bin to the back, far from the tent and clean helmets.']; } },
+  { id: 'truck', w: 4, label: 'Truck parked on the west side as a wind block',
+    fix: 'Wind is from the west: park the truck along the west edge, long side to the wind.',
+    test() { const t = byId.truck; return [inSpot(t) && isVert(t) && t.x <= -12, isVert(t) ? 'Move the truck to the west (left) edge of the spot.' : 'Rotate the truck (R twice) so its long side faces the wind.']; } },
+  { id: 'flags', w: 2, label: 'Teardrop flags at the walkway edge',
+    fix: 'Both flags at the front edge, spread at least 10 ft apart.',
+    test() { const a = byId.flag1, b = byId.flag2; return [a.z >= 12 && b.z >= 12 && inSpot(a) && inSpot(b) && Math.abs(a.x - b.x) >= 10, 'Put both flags at the front edge, spread apart.']; } }
+];
+const CHECK_TOTAL = CHECKS.reduce((a, c) => a + c.w, 0);
+function evalChecks() { return CHECKS.map(c => { const [pass, hint] = c.test(); return { c, pass, hint }; }); }
+
+/* =========================================================
+   THREE.JS SCENE
+   ========================================================= */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+const scene = new THREE.Scene();
+const FOG_CLEAR = new THREE.Color(0xcfe0e6), FOG_STORM = new THREE.Color(0x7d8790);
+scene.fog = new THREE.Fog(FOG_CLEAR.clone(), 160, 380);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const skyU = { top: { value: new THREE.Color(0x4f8fc9) }, bot: { value: new THREE.Color(0xe9f0ee) } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(480, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 vP; void main(){ float h = clamp(normalize(vP).y * 1.8 + 0.05, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, pow(h, 0.8)), 1.0); }'
+}));
+scene.add(sky);
+
+const hemi = new THREE.HemisphereLight(0xe4f1ff, 0x4d5a3c, 0.7);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 1.35);
+sun.position.set(-70, 110, 55);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 320 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+
+/* ---------- helpers ---------- */
+const MAT = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0.04 }, o));
+function mesh(geo, mat, x = 0, y = 0, z = 0, shadow = true) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = true; return m;
+}
+function tex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+const F = (wt, px) => `${wt} ${px}px Poppins, "Segoe UI", system-ui, sans-serif`;
+function tube(a, b, r, mat) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
+  const m = mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), mat);
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+}
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+/* ---------- branded textures ---------- */
+const T = {};
+function buildTextures() {
+  T.grass = tex(512, 512, (g, w, h) => {
+    g.fillStyle = '#5f8f47'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const v = rnd(); g.fillStyle = v > 0.5 ? 'rgba(120,170,80,0.35)' : 'rgba(40,70,30,0.30)'; g.fillRect(rnd() * w, rnd() * h, 1.5, 3 + rnd() * 4); }
+  }, [70, 70]);
+  T.asphalt = tex(512, 512, (g, w, h) => {
+    g.fillStyle = '#5b5e62'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 14000; i++) { const v = 70 + rnd() * 60; g.fillStyle = `rgba(${v},${v},${v + 4},0.5)`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  }, [40, 2]);
+  T.gravel = tex(512, 512, (g, w, h) => {
+    g.fillStyle = '#9b958a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 12000; i++) { const v = 110 + rnd() * 90; g.fillStyle = `rgba(${v},${v - 6},${v - 14},0.6)`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 1.6, 0, 7); g.fill(); }
+  }, [6, 2]);
+  T.fire = tex(256, 1024, (g, w, h) => {
+    g.fillStyle = '#b8261b'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 26;
+    for (let y = -w; y < h + w; y += 90) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + w); g.stroke(); }
+    g.fillStyle = 'rgba(184,38,27,0.92)'; g.fillRect(28, 0, w - 56, h);
+    g.save(); g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2);
+    g.fillStyle = '#fff'; g.font = F(900, 74); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('FIRE LANE · KEEP CLEAR', 0, 0); g.restore();
+  }, [1, 3]);
+  T.valance = tex(1024, 96, (g, w, h) => {
+    g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#26c438'; g.fillRect(0, h - 10, w, 10);
+    g.fillStyle = '#fff'; g.font = F(900, 50); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('UNLIMITED BIKING', w / 2, h / 2 - 4);
+  });
+  T.wall = tex(1024, 680, (g, w, h) => {
+    g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, 120, 58, 0, 7); g.stroke();
+    g.fillStyle = '#fff'; g.font = F(900, 44); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('U∞B', w / 2, 122);
+    g.font = F(900, 46); g.fillText('UNLIMITED BIKING', w / 2, 230);
+    g.font = F(900, 92); const l1 = 'TRAVEL LIGHT.'; const m1 = g.measureText(l1).width;
+    g.fillStyle = '#26c438'; g.fillRect(w / 2 - m1 / 2 - 22, 300, m1 + 44, 112);
+    g.fillStyle = '#fff'; g.fillText(l1, w / 2, 360);
+    const l2 = 'RENT A BIKE.'; const m2 = g.measureText(l2).width;
+    g.fillStyle = '#fff'; g.fillRect(w / 2 - m2 / 2 - 22, 424, m2 + 44, 112);
+    g.fillStyle = '#0a0a0a'; g.fillText(l2, w / 2, 484);
+    g.fillStyle = '#bfbfc4'; g.font = F(700, 30); g.fillText('OVER 250 EVENTS GLOBALLY', w / 2, 600);
+  });
+  T.skirt = tex(768, 300, (g, w, h) => {
+    g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff'; g.font = F(900, 58); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('UNLIMITED BIKING', w / 2, 96);
+    g.fillStyle = '#26c438'; g.font = F(800, 38); g.fillText('HASSLE-FREE BIKE RENTALS', w / 2, 168);
+    g.fillStyle = '#bfbfc4'; g.font = F(700, 28); g.fillText('CHECK-IN · BIKE RENTALS · HELMETS', w / 2, 232);
+  });
+  T.truck = tex(1024, 512, (g, w, h) => {
+    g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#0a0a0a'; g.fillRect(0, 300, w, 150);
+    g.fillStyle = '#fff'; g.font = F(900, 76); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('UNLIMITED BIKING', w / 2, 375);
+    g.font = F(900, 64); const s = 'TRAVEL LIGHT. RENT A BIKE.'; const m = g.measureText(s).width;
+    g.fillStyle = '#26c438'; g.fillRect(w / 2 - m / 2 - 18, 150, m + 36, 92);
+    g.fillStyle = '#fff'; g.fillText(s, w / 2, 198);
+  });
+  T.flag = tex(256, 1024, (g, w, h) => {
+    g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#26c438'; g.fillRect(0, 0, 26, h);
+    g.save(); g.translate(w / 2 + 6, h / 2); g.rotate(-Math.PI / 2);
+    g.fillStyle = '#fff'; g.font = F(900, 70); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('UNLIMITED BIKING', 0, -26);
+    g.fillStyle = '#26c438'; g.font = F(800, 40); g.fillText('RENT A BIKE', 0, 44);
+    g.restore();
+  });
+  T.hazard = tex(256, 128, (g, w, h) => {
+    g.fillStyle = '#d92d20'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff'; g.font = F(900, 30); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BROKEN GEAR', w / 2, h / 2 - 14);
+    g.font = F(700, 20); g.fillText('DO NOT ISSUE', w / 2, h / 2 + 20);
+  });
+  T.ring = tex(256, 256, (g, w, h) => {
+    g.strokeStyle = '#fff'; g.lineWidth = 14; const r = 40, p = 10;
+    g.beginPath(); g.moveTo(p + r, p); g.arcTo(w - p, p, w - p, h - p, r); g.arcTo(w - p, h - p, p, h - p, r); g.arcTo(p, h - p, p, p, r); g.arcTo(p, p, w - p, p, r); g.closePath(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.16)'; g.fill();
+  });
+}
+function groundText(text, w, h, size, color = 'rgba(255,255,255,0.92)', wt = 900) {
+  const t = tex(1024, Math.round(1024 * h / w), (g, cw, ch) => {
+    g.fillStyle = color; g.font = F(wt, size); g.textAlign = 'center'; g.textBaseline = 'middle';
+    text.split('\n').forEach((ln, i, a) => g.fillText(ln, cw / 2, ch / 2 + (i - (a.length - 1) / 2) * size * 1.15));
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; return m;
+}
+function labelSprite(text) {
+  const fs = 40, pad = 26; const c = document.createElement('canvas'); const g = c.getContext('2d');
+  g.font = F(700, fs); const tw = Math.ceil(g.measureText(text).width);
+  c.width = tw + pad * 2 + 30; c.height = 72;
+  g.font = F(700, fs);
+  const r = 36; g.fillStyle = 'rgba(10,10,10,0.84)';
+  g.beginPath(); g.moveTo(r, 0); g.arcTo(c.width, 0, c.width, c.height, r); g.arcTo(c.width, c.height, 0, c.height, r); g.arcTo(0, c.height, 0, 0, r); g.arcTo(0, 0, c.width, 0, r); g.fill();
+  g.fillStyle = '#26c438'; g.beginPath(); g.arc(pad + 6, c.height / 2, 8, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(text, pad + 26, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+  const hgt = 1.7; sp.scale.set(hgt * c.width / c.height, hgt, 1); sp.renderOrder = 10; return sp;
+}
+
+/* ---------- builders ---------- */
+const MT = {};
+function buildMaterials() {
+  MT.metal = MAT(0xb4b9bf, { metalness: 0.7, roughness: 0.32 });
+  MT.dark = MAT(0x1b1d1f, { roughness: 0.6 });
+  MT.black = MAT(0x0d0d0e, { roughness: 0.85 });
+  MT.white = MAT(0xf3f3f1, { roughness: 0.55 });
+  MT.green = MAT(0x26c438, { roughness: 0.5 });
+  MT.skin = [0xe0b48f, 0xc68e66, 0x8d5a3b, 0xf1c9a5, 0x6b4430].map(c => MAT(c, { roughness: 0.7 }));
+  MT.tire = MAT(0x1a1a1a, { roughness: 0.9 });
+  MT.glass = MAT(0x1f2a33, { roughness: 0.15, metalness: 0.4 });
+}
+function tent(roof = 0x0d0d0e, valTex = T.valance, wallTex = T.wall) {
+  const g = new THREE.Group();
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    g.add(mesh(new THREE.CylinderGeometry(0.16, 0.16, 7.4, 10), MT.metal, sx * 4.85, 3.7, sz * 4.85));
+    g.add(mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.45, 12), MT.dark, sx * 4.85, 0.22, sz * 4.85));
+  }
+  const roofM = MAT(roof, { roughness: 0.9, side: THREE.DoubleSide });
+  const top = mesh(new THREE.ConeGeometry(7.07, 2.8, 4, 1, true), roofM, 0, 7.9 + 1.4, 0);
+  top.rotation.y = Math.PI / 4; g.add(top);
+  const valM = new THREE.MeshStandardMaterial({ map: valTex, roughness: 0.85 });
+  [[0, 5, 0], [0, -5, Math.PI], [5, 0, Math.PI / 2], [-5, 0, -Math.PI / 2]].forEach(([x, z, r]) => {
+    const v = mesh(new THREE.PlaneGeometry(10, 1.05), valM, x, 7.42, z); v.rotation.y = r; v.material.side = THREE.DoubleSide; g.add(v);
+  });
+  if (wallTex) { const w = mesh(new THREE.PlaneGeometry(9.7, 6.4), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9, side: THREE.DoubleSide }), 0, 3.95, -4.82); g.add(w); }
+  g.userData.top = top; return g;
+}
+function table() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(6, 0.16, 2.5), MT.white, 0, 2.5, 0));
+  const sk = mesh(new THREE.PlaneGeometry(6, 2.4), new THREE.MeshStandardMaterial({ map: T.skirt, roughness: 0.9 }), 0, 1.24, 1.26); g.add(sk);
+  [[-3.01, 0], [3.01, 0]].forEach(([x]) => { const s = mesh(new THREE.BoxGeometry(0.04, 2.4, 2.5), MT.black, x, 1.24, 0); g.add(s); });
+  g.add(mesh(new THREE.BoxGeometry(1.25, 0.06, 0.85), MT.dark, -1.2, 2.62, -0.3));
+  const scr = mesh(new THREE.BoxGeometry(1.25, 0.82, 0.05), MT.glass, -1.2, 3.02, -0.72); scr.rotation.x = -0.25; g.add(scr);
+  g.add(mesh(new THREE.BoxGeometry(0.9, 0.04, 1.2), MT.white, 0.6, 2.6, 0.1));
+  const sign = mesh(new THREE.BoxGeometry(1.4, 1.1, 0.06), MT.green, 2.0, 3.15, 0.2); sign.rotation.x = -0.18; g.add(sign);
+  return g;
+}
+function person(shirt, opts = {}) {
+  const g = new THREE.Group();
+  const pants = MAT(opts.pants || 0x2a2d33);
+  const legL = mesh(new THREE.CylinderGeometry(0.26, 0.22, 2.7, 10), pants, -0.3, 1.35, 0);
+  const legR = mesh(new THREE.CylinderGeometry(0.26, 0.22, 2.7, 10), pants, 0.3, 1.35, 0);
+  g.add(legL, legR);
+  const torso = mesh(new THREE.CylinderGeometry(0.66, 0.56, 2.25, 14), MAT(shirt, { roughness: 0.8 }), 0, 3.82, 0); g.add(torso);
+  const shoulders = mesh(new THREE.SphereGeometry(0.66, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), MAT(shirt, { roughness: 0.8 }), 0, 4.94, 0); g.add(shoulders);
+  const skin = MT.skin[opts.skin == null ? Math.floor(rnd() * MT.skin.length) : opts.skin];
+  g.add(mesh(new THREE.SphereGeometry(0.52, 18, 14), skin, 0, 5.85, 0));
+  if (opts.cap) { const cap = mesh(new THREE.SphereGeometry(0.55, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), MAT(opts.cap), 0, 5.98, 0); g.add(cap); g.add(mesh(new THREE.BoxGeometry(0.7, 0.06, 0.5), MAT(opts.cap), 0, 6.0, 0.55)); }
+  if (opts.apron) g.add(mesh(new THREE.BoxGeometry(1.0, 1.8, 0.08), MAT(0x3a2a1c), 0, 3.6, 0.62));
+  if (opts.badge) g.add(mesh(new THREE.BoxGeometry(0.4, 0.5, 0.04), MT.green, 0.32, 4.4, 0.64));
+  g.userData.legs = [legL, legR];
+  return g;
+}
+function bike(color) {
+  const g = new THREE.Group(), fm = MAT(color, { metalness: 0.35, roughness: 0.4 });
+  for (const z of [-1.75, 1.75]) {
+    const w = mesh(new THREE.TorusGeometry(1.12, 0.1, 8, 28), MT.tire, 0, 1.22, z); w.rotation.y = Math.PI / 2; g.add(w);
+    const hub = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 8), MT.metal, 0, 1.22, z); hub.rotation.z = Math.PI / 2; g.add(hub);
+  }
+  const rh = [0, 1.22, -1.75], fh = [0, 1.22, 1.75], bb = [0, 1.0, -0.15], st = [0, 2.65, -0.7], hd = [0, 2.75, 1.15];
+  [[rh, bb], [bb, st], [st, rh], [bb, hd], [st, hd], [hd, fh]].forEach(([a, b]) => g.add(tube(a, b, 0.08, fm)));
+  const bar = mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 8), MT.dark, 0, 3.15, 1.05); bar.rotation.z = Math.PI / 2; g.add(bar);
+  g.add(tube(hd, [0, 3.15, 1.05], 0.06, MT.dark));
+  g.add(mesh(new THREE.BoxGeometry(0.35, 0.12, 0.9), MT.dark, 0, 2.95, -0.8));
+  g.add(tube(st, [0, 2.9, -0.8], 0.05, MT.metal));
+  return g;
+}
+const BIKE_COLORS = [0x26c438, 0x0d0d0e, 0xf3f3f1, 0x26c438, 0x0d0d0e];
+function rack() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(10, 0.25, 0.35), MT.metal, 0, 0.15, -1.4));
+  g.add(mesh(new THREE.BoxGeometry(10, 0.25, 0.35), MT.metal, 0, 0.15, 1.4));
+  for (const x of [-4.8, 4.8]) g.add(mesh(new THREE.BoxGeometry(0.3, 0.25, 3.1), MT.metal, x, 0.15, 0));
+  g.add(mesh(new THREE.BoxGeometry(10, 0.12, 0.12), MT.metal, 0, 2.3, -0.6));
+  for (const x of [-4.9, 4.9]) g.add(mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), MT.metal, x, 1.2, -0.6));
+  [-4, -2, 0, 2, 4].forEach((x, i) => { const b = bike(BIKE_COLORS[i]); b.position.x = x; g.add(b); });
+  return g;
+}
+function divider() {
+  const g = new THREE.Group();
+  for (const x of [-3.8, 0, 3.8]) {
+    g.add(mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.12, 18), MT.dark, x, 0.06, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.1, 10), MT.metal, x, 1.6, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 10), MT.dark, x, 3.2, 0));
+  }
+  g.add(mesh(new THREE.BoxGeometry(7.6, 0.34, 0.04), MT.green, 0, 2.95, 0));
+  return g;
+}
+function teardrop() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.7, 0.8, 0.25, 16), MT.dark, 0, 0.12, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.06, 0.08, 11.6, 8), MT.metal, 0, 5.9, 0));
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 2.2); sh.lineTo(0, 11.6); sh.quadraticCurveTo(3.4, 11.9, 3.0, 7.6); sh.quadraticCurveTo(2.6, 3.6, 0.2, 2.2);
+  const geo = new THREE.ShapeGeometry(sh, 24); const pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 3.4, (pos.getY(i) - 2.2) / 9.7);
+  const fl = mesh(geo, new THREE.MeshStandardMaterial({ map: T.flag, side: THREE.DoubleSide, roughness: 0.8 }), 0.05, 0, 0);
+  g.add(fl); g.userData.flag = fl; return g;
+}
+function standItem() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; g.add(tube([0, 2, 0], [Math.cos(a) * 1.1, 0.05, Math.sin(a) * 1.1], 0.07, MT.dark)); }
+  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.4, 10), MT.metal, 0, 2.6, 0));
+  g.add(tube([0, 4.2, 0], [0, 4.4, -0.6], 0.08, MT.dark));
+  g.add(mesh(new THREE.BoxGeometry(0.35, 0.4, 0.4), MT.green, 0, 4.4, -0.7));
+  const b = bike(0x26c438); b.position.set(0, 2.15, -0.2); b.rotation.x = 0.04; g.add(b);
+  return g;
+}
+function toolChest() {
+  const g = new THREE.Group(), m = MAT(0x9a2f22, { roughness: 0.45, metalness: 0.3 });
+  g.add(mesh(new THREE.BoxGeometry(3, 2.2, 1.8), m, 0, 1.1, 0));
+  for (const y of [0.6, 1.25, 1.85]) g.add(mesh(new THREE.BoxGeometry(2.6, 0.06, 0.04), MT.metal, 0, y, 0.92));
+  g.add(mesh(new THREE.BoxGeometry(3.05, 0.1, 1.85), MT.dark, 0, 2.25, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.5, 0.25, 0.4), MT.metal, -0.6, 2.42, 0));
+  const bar = mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 8), MT.metal, 0.6, 2.36, 0.2); bar.rotation.z = Math.PI / 2; g.add(bar);
+  return g;
+}
+function pump() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.0, 0.1, 0.4), MT.dark, 0, 0.05, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.6, 14), MAT(0xd92d20, { roughness: 0.4 }), 0, 1.4, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), MT.metal, 0, 2.9, 0));
+  const h = mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 8), MT.dark, 0, 3.15, 0); h.rotation.z = Math.PI / 2; g.add(h);
+  return g;
+}
+function helmetBin() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(3, 1.4, 2), MT.dark, 0, 0.7, 0));
+  const hc = [0x26c438, 0xf3f3f1, 0x0d0d0e, 0x26c438, 0xf3f3f1, 0x0d0d0e];
+  hc.forEach((c, i) => { const h = mesh(new THREE.SphereGeometry(0.46, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), MAT(c, { roughness: 0.35 }), -1 + (i % 3), 1.42, i < 3 ? -0.45 : 0.45); g.add(h); });
+  return g;
+}
+function brokenBin() {
+  const g = new THREE.Group();
+  const sideM = new THREE.MeshStandardMaterial({ map: T.hazard, roughness: 0.6 }), plain = MAT(0xd92d20, { roughness: 0.6 });
+  g.add(mesh(new THREE.BoxGeometry(2.6, 2.0, 2.6), [sideM, sideM, plain, plain, sideM, sideM], 0, 1.0, 0));
+  const bag = mesh(new THREE.SphereGeometry(1.1, 14, 10), MAT(0xb3241a, { roughness: 0.35 }), 0, 2.3, 0); bag.scale.set(1, 0.6, 0.9); g.add(bag);
+  return g;
+}
+function truck() {
+  const g = new THREE.Group();
+  const side = new THREE.MeshStandardMaterial({ map: T.truck, roughness: 0.55 });
+  g.add(mesh(new THREE.BoxGeometry(22, 10, 8), [MT.white, MT.white, MT.white, MT.dark, side, side], -3, 6.4, 0));
+  g.add(mesh(new THREE.BoxGeometry(23, 0.6, 8.1), MT.dark, -2.5, 1.5, 0));
+  const cab = MAT(0xf3f3f1, { roughness: 0.4, metalness: 0.15 });
+  g.add(mesh(new THREE.BoxGeometry(5.6, 4.2, 7.6), cab, 10.8, 3.6, 0));
+  g.add(mesh(new THREE.BoxGeometry(4.4, 3.0, 7.6), cab, 10.2, 7.0, 0));
+  const ws = mesh(new THREE.BoxGeometry(0.2, 2.4, 7.0), MT.glass, 12.45, 7.0, 0); ws.rotation.z = -0.22; g.add(ws);
+  for (const z of [-3.82, 3.82]) g.add(mesh(new THREE.BoxGeometry(2.6, 2.0, 0.08), MT.glass, 10.2, 7.1, z));
+  g.add(mesh(new THREE.BoxGeometry(0.4, 0.9, 8.0), MT.dark, 13.7, 1.9, 0));
+  for (const z of [-3.9, 3.9]) for (const x of [-10.5, -7.3, 10.6]) { const w = mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.9, 22), MT.tire, x, 1.35, z); w.rotation.x = Math.PI / 2; g.add(w); const r = mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.94, 14), MT.metal, x, 1.35, z); r.rotation.x = Math.PI / 2; g.add(r); }
+  return g;
+}
+function cart() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(6, 3.2, 3.6), MAT(0xc8742b, { roughness: 0.5 }), 0, 2.3, 0));
+  g.add(mesh(new THREE.BoxGeometry(6.2, 0.2, 3.8), MAT(0x5a3418), 0, 3.95, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 8), MT.metal, 0, 5.9, 0));
+  g.add(mesh(new THREE.ConeGeometry(4, 1.4, 12), MAT(0xefe3cf, { side: THREE.DoubleSide }), 0, 8.3, 0));
+  for (const x of [-2.2, 2.2]) { const w = mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.3, 16), MT.tire, x, 0.7, 1.9); w.rotation.x = Math.PI / 2; g.add(w); }
+  return g;
+}
+function tree(s = 1) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.45 * s, 0.6 * s, 6 * s, 8), MAT(0x5b4231), 0, 3 * s, 0));
+  const leaf = MAT([0x3f7a3a, 0x4d8a42, 0x356b33][Math.floor(rnd() * 3)], { roughness: 0.9, flatShading: true });
+  const a = mesh(new THREE.IcosahedronGeometry(4.2 * s, 1), leaf, 0, 8.5 * s, 0); a.scale.y = 1.15; g.add(a);
+  g.add(mesh(new THREE.IcosahedronGeometry(3 * s, 1), leaf, 1.2 * s, 11.2 * s, -0.6 * s));
+  return g;
+}
+
+/* ---------- world ---------- */
+const world = {};
+function buildWorld() {
+  const ground = mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ map: T.grass, roughness: 1 }), 0, 0, 0, false);
+  ground.rotation.x = -Math.PI / 2; scene.add(ground); world.ground = ground;
+
+  const walk = mesh(new THREE.PlaneGeometry(500, WALK.z1 - WALK.z0), new THREE.MeshStandardMaterial({ map: T.asphalt, roughness: 0.95 }), 0, 0.03, (WALK.z0 + WALK.z1) / 2, false);
+  walk.rotation.x = -Math.PI / 2; scene.add(walk);
+  for (const z of [WALK.z0, WALK.z1]) { const c = mesh(new THREE.BoxGeometry(500, 0.35, 0.5), MAT(0xc9c6bf), 0, 0.17, z); scene.add(c); }
+  const wl = groundText('ATHLETE WALKWAY  →  START', 46, 4, 120, 'rgba(255,255,255,0.75)', 800); wl.position.set(-2, 0.05, 28.5); scene.add(wl);
+  const rail = MAT(0x9aa0a6, { metalness: 0.6, roughness: 0.35 });
+  for (let x = -150; x <= 150; x += 8.5) {
+    const b = new THREE.Group();
+    b.add(mesh(new THREE.BoxGeometry(8, 0.12, 0.12), rail, 0, 3.4, 0));
+    b.add(mesh(new THREE.BoxGeometry(8, 0.12, 0.12), rail, 0, 0.9, 0));
+    for (let i = -3.6; i <= 3.6; i += 0.9) b.add(mesh(new THREE.BoxGeometry(0.06, 2.5, 0.06), rail, i, 2.15, 0, false));
+    for (const ex of [-3.9, 3.9]) b.add(mesh(new THREE.BoxGeometry(0.12, 3.5, 1.4), rail, ex, 1.75, 0));
+    b.position.set(x, 0, WALK.z1 + 1.5); scene.add(b);
+  }
+  const arch = new THREE.Group(), archM = MAT(0x13305a, { roughness: 0.6 });
+  arch.add(mesh(new THREE.BoxGeometry(2, 18, 2), archM, 0, 9, WALK.z0 + 0.8), mesh(new THREE.BoxGeometry(2, 18, 2), archM, 0, 9, WALK.z1 - 0.8));
+  const archTex = tex(1024, 160, (g, w, h) => { g.fillStyle = '#13305a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = F(900, 100); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('START', w / 2, h / 2 + 4); });
+  const top = mesh(new THREE.BoxGeometry(2, 3.4, WALK.z1 - WALK.z0), [new THREE.MeshStandardMaterial({ map: archTex }), new THREE.MeshStandardMaterial({ map: archTex }), archM, archM, archM, archM], 0, 18.4, (WALK.z0 + WALK.z1) / 2);
+  arch.add(top); arch.position.x = 70; scene.add(arch);
+
+  const stg = mesh(new THREE.PlaneGeometry(66, 26), new THREE.MeshStandardMaterial({ map: T.gravel, roughness: 1 }), -14, 0.025, -35, false);
+  stg.rotation.x = -Math.PI / 2; scene.add(stg);
+  const sl = groundText('STAGING · UNLOAD HERE', 30, 3, 110, 'rgba(255,255,255,0.8)', 900); sl.position.set(-14, 0.05, -49.5); scene.add(sl);
+  const road = mesh(new THREE.PlaneGeometry(14, 260), new THREE.MeshStandardMaterial({ map: T.asphalt, roughness: 0.95 }), -14, 0.02, -180, false);
+  road.rotation.x = -Math.PI / 2; scene.add(road);
+  const rl = groundText('SERVICE ROAD', 22, 3, 120, 'rgba(255,255,255,0.6)', 800); rl.position.set(-14, 0.05, -62); rl.rotation.z = Math.PI / 2; scene.add(rl);
+
+  const fire = mesh(new THREE.PlaneGeometry(FIRE.x1 - FIRE.x0, FIRE.z1 - FIRE.z0), new THREE.MeshStandardMaterial({ map: T.fire, roughness: 0.9 }), (FIRE.x0 + FIRE.x1) / 2, 0.045, (FIRE.z0 + FIRE.z1) / 2, false);
+  fire.rotation.x = -Math.PI / 2; scene.add(fire);
+  for (let z = FIRE.z0 + 4; z < FIRE.z1; z += 14) for (const x of [FIRE.x0 + 0.6, FIRE.x1 - 0.6]) {
+    const cone = mesh(new THREE.ConeGeometry(0.55, 1.6, 14), MAT(0xff6a13, { roughness: 0.5 }), x, 0.8, z); scene.add(cone);
+    scene.add(mesh(new THREE.BoxGeometry(1.2, 0.1, 1.2), MT.dark, x, 0.05, z));
+  }
+
+  const pud = mesh(new THREE.CircleGeometry(PUDDLE.r, 48), new THREE.MeshStandardMaterial({ color: 0x5d7f92, roughness: 0.06, metalness: 0.5, transparent: true, opacity: 0.88 }), PUDDLE.x, 0.05, PUDDLE.z, false);
+  pud.rotation.x = -Math.PI / 2; scene.add(pud); world.puddle = pud;
+  const mud = mesh(new THREE.CircleGeometry(PUDDLE.r + 1.2, 48), MAT(0x5a4a33, { roughness: 1 }), PUDDLE.x, 0.04, PUDDLE.z, false);
+  mud.rotation.x = -Math.PI / 2; scene.add(mud);
+
+  const pole = new THREE.Group();
+  pole.add(mesh(new THREE.CylinderGeometry(0.28, 0.4, 20, 12), MAT(0x3b4046, { metalness: 0.5, roughness: 0.4 }), 0, 10, 0));
+  pole.add(mesh(new THREE.BoxGeometry(3.4, 0.5, 1.0), MT.dark, 1.4, 19.9, 0));
+  pole.add(mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 12), MT.dark, 0, 0.25, 0));
+  pole.position.set(POLE.x, 0, POLE.z); scene.add(pole);
+
+  const n1 = tent(0x1f5fa8, tex(1024, 96, (g, w, h) => { g.fillStyle = '#1f5fa8'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = F(900, 54); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HYDRATION', w / 2, h / 2); }), null);
+  n1.position.set(-38, 0, 4); scene.add(n1);
+  const n2 = tent(0xf3f3f1, tex(1024, 96, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#c62828'; g.font = F(900, 54); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MEDICAL', w / 2, h / 2); }), null);
+  n2.position.set(37, 0, 4); scene.add(n2);
+  const n3 = tent(0xf3f3f1, tex(1024, 96, (g, w, h) => { g.fillStyle = '#e9e5dc'; g.fillRect(0, 0, w, h); g.fillStyle = '#333'; g.font = F(900, 54); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('INFO', w / 2, h / 2); }), null);
+  n3.position.set(-52, 0, 4); scene.add(n3);
+
+  // windsock + compass on the west side
+  const ws = new THREE.Group();
+  ws.add(mesh(new THREE.CylinderGeometry(0.1, 0.12, 12, 8), MT.metal, 0, 6, 0));
+  const sockGeo = new THREE.CylinderGeometry(0.9, 0.35, 4.2, 14, 1, true); sockGeo.rotateZ(Math.PI / 2); sockGeo.translate(2.1, 0, 0);
+  const sock = mesh(sockGeo, MAT(0xff6a13, { side: THREE.DoubleSide, roughness: 0.6 }), 0, 11.4, 0); ws.add(sock); world.sock = sock;
+  ws.position.set(-31, 0, -13); scene.add(ws);
+  const comp = groundText('N\n↑', 6, 7, 150, 'rgba(255,255,255,0.85)'); comp.position.set(-31, 0.06, 13); scene.add(comp);
+  const windL = groundText('WIND FROM WEST  →', 18, 2.4, 110, 'rgba(189,222,237,0.95)', 800); windL.position.set(-37, 0.06, -6); windL.rotation.z = 0; scene.add(windL);
+  world.windArrows = [];
+  for (let i = 0; i < 5; i++) {
+    const a = groundText('→', 5, 5, 400, 'rgba(189,222,237,0.55)', 900); a.position.set(-48 + i * 4, 0.07, -16 + (i % 3) * 8); scene.add(a); world.windArrows.push(a);
+  }
+
+  // Spot (revealed after production confirms)
+  const spot = new THREE.Group();
+  const turf = mesh(new THREE.PlaneGeometry(SPOT.x1 - SPOT.x0, SPOT.z1 - SPOT.z0), MAT(0x86b862, { roughness: 1, transparent: true, opacity: 0.55 }), 0, 0.035, 0, false);
+  turf.rotation.x = -Math.PI / 2; spot.add(turf);
+  const dashM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const edge = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(len / 3.2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; const d = mesh(new THREE.BoxGeometry(1.8, 0.06, 0.32), dashM, x0 + (x1 - x0) * t, 0.07, z0 + (z1 - z0) * t, false); if (x0 === x1) d.rotation.y = Math.PI / 2; spot.add(d); } };
+  edge(SPOT.x0, SPOT.z0, SPOT.x1, SPOT.z0); edge(SPOT.x0, SPOT.z1, SPOT.x1, SPOT.z1); edge(SPOT.x0, SPOT.z0, SPOT.x0, SPOT.z1); edge(SPOT.x1, SPOT.z0, SPOT.x1, SPOT.z1);
+  const cM = new THREE.MeshBasicMaterial({ color: 0x26c438 });
+  [[SPOT.x0, SPOT.z0, 1, 1], [SPOT.x1, SPOT.z0, -1, 1], [SPOT.x0, SPOT.z1, 1, -1], [SPOT.x1, SPOT.z1, -1, -1]].forEach(([x, z, sx, sz]) => {
+    spot.add(mesh(new THREE.BoxGeometry(4, 0.1, 0.6), cM, x + sx * 2, 0.09, z, false));
+    spot.add(mesh(new THREE.BoxGeometry(0.6, 0.1, 4), cM, x, 0.09, z + sz * 2, false));
+  });
+  const lbl = groundText('SPOT B-12 · UNLIMITED BIKING\n50′ × 36′', 26, 5, 84, 'rgba(255,255,255,0.88)', 800); lbl.position.set(-6, 0.08, -15.4); spot.add(lbl);
+  const front = groundText('FRONT ↓', 10, 2, 110, 'rgba(38,196,56,0.95)', 900); front.position.set(-15, 0.08, 16.6); spot.add(front);
+  spot.visible = false; scene.add(spot); world.spot = spot;
+  const beacon = mesh(new THREE.CylinderGeometry(25, 25, 40, 4, 1, true), new THREE.MeshBasicMaterial({ color: 0x26c438, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }), 0, 20, 0, false);
+  beacon.rotation.y = Math.PI / 4; beacon.scale.set(1.414, 1, 1.02); scene.add(beacon); world.beacon = beacon;
+
+  // trees
+  const treeSpots = [];
+  for (let i = 0; i < 70; i++) {
+    const a = rnd() * Math.PI * 2, r = 85 + rnd() * 150; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (z > 15 && z < 40) continue; if (Math.abs(x + 14) < 12 && z < -40) continue;
+    treeSpots.push([x, z]);
+  }
+  [[-60, -30], [-66, -10], [52, -34], [60, -12], [-70, 14], [70, 12], [45, -55], [-55, -58]].forEach(p => treeSpots.push(p));
+  treeSpots.forEach(([x, z]) => { const t = tree(0.8 + rnd() * 0.6); t.position.set(x, 0, z); t.rotation.y = rnd() * 6; scene.add(t); });
+
+  // athletes on the walkway
+  world.walkers = [];
+  const shirts = [0xff6a13, 0x1f5fa8, 0xe8e8e8, 0xc62828, 0x7b3fb5, 0x00897b, 0xf2c230, 0x222222];
+  for (let i = 0; i < 16; i++) {
+    const p = person(shirts[i % shirts.length], { pants: 0x1d1f24, cap: rnd() > 0.5 ? 0xffffff : null });
+    p.position.set(-140 + rnd() * 280, 0, WALK.z0 + 2 + rnd() * (WALK.z1 - WALK.z0 - 4));
+    p.rotation.y = Math.PI / 2; p.userData.v = 4 + rnd() * 4; p.userData.ph = rnd() * 6;
+    scene.add(p); world.walkers.push(p);
+  }
+}
+
+/* ---------- interactive items ---------- */
+const pickables = [];
+function buildItems() {
+  const make = {
+    truck, tent: () => tent(), table, helmets: helmetBin, div1: divider, div2: divider, flag1: teardrop, flag2: teardrop,
+    rackA: rack, rackB: rack, stand: standItem, tools: toolChest, pump, broken: brokenBin,
+    staff: () => person(0x26c438, { pants: 0x111111, cap: 0x0a0a0a, badge: true, skin: 1 }),
+    mech: () => person(0x2b2e33, { pants: 0x1a1a1a, apron: true, cap: 0x26c438, skin: 2 })
+  };
+  ITEMS.forEach(o => {
+    const g = make[o.id](); g.position.set(o.x, 0, o.z); g.rotation.y = o.rot;
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(o.hw * 2 + 1.4, o.hd * 2 + 1.4), new THREE.MeshBasicMaterial({ map: T.ring, transparent: true, depthWrite: false, color: 0xffffff }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.visible = false; ring.renderOrder = 2; g.add(ring);
+    const label = labelSprite(o.name); label.position.set(0, o.h + 1.2, 0); g.add(label);
+    g.traverse(ch => { if (ch.isMesh && ch !== ring) { ch.userData.item = o; pickables.push(ch); } });
+    o.g = g; o.ring = ring; o.label = label; o.lift = 0;
+    scene.add(g);
+  });
+}
+function syncItem(o) { o.g.position.x = o.x; o.g.position.z = o.z; o.g.rotation.y = o.rot; }
+
+/* =========================================================
+   CAMERA
+   ========================================================= */
+const VIEWS = {
+  far: { t: [-14, 0, -60], r: 150, th: 0.55, ph: 1.0 },
+  arrive: { t: [-14, 0, -32], r: 90, th: 0.7, ph: 0.95 },
+  build: { t: [-4, 0, -12], r: 112, th: 0.3, ph: 0.9 },
+  live: { t: [0, 0, 6], r: 72, th: -0.35, ph: 0.98 },
+  debrief: { t: [-4, 0, -2], r: 95, th: 0.15, ph: 0.75 }
+};
+const cam = { t: new THREE.Vector3(-14, 0, -60), r: 150, th: 0.55, ph: 1.0 };
+let camGoal = null;
+function flyTo(name, instant) { const v = VIEWS[name]; camGoal = { t: new THREE.Vector3(...v.t), r: v.r, th: v.th, ph: v.ph }; if (instant || reduceMotion) { cam.t.copy(camGoal.t); cam.r = v.r; cam.th = v.th; cam.ph = v.ph; camGoal = null; } }
+function applyCam() {
+  const sp = Math.sin(cam.ph);
+  camera.position.set(cam.t.x + cam.r * sp * Math.sin(cam.th), cam.t.y + cam.r * Math.cos(cam.ph), cam.t.z + cam.r * sp * Math.cos(cam.th));
+  camera.lookAt(cam.t);
+}
+
+/* =========================================================
+   INPUT
+   ========================================================= */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const pointers = new Map();
+let drag = null, orbit = null, pinch = null;
+function setNdc(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function pickItem(e) { setNdc(e); const h = ray.intersectObjects(pickables, false)[0]; return h ? h.object.userData.item : null; }
+function groundPoint(e) { setNdc(e); const p = new THREE.Vector3(); return ray.ray.intersectPlane(groundPlane, p) ? p : null; }
+const canEdit = () => S.phase === 'build' && !S.modal && !S.busy;
+
+canvas.addEventListener('pointerdown', e => {
+  canvas.focus({ preventScroll: true });
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), r: cam.r };
+    if (drag) endDrag(); orbit = null; return;
+  }
+  const it = pickItem(e);
+  if (it && canEdit()) {
+    select(it); const p = groundPoint(e);
+    if (p) drag = { o: it, dx: it.x - p.x, dz: it.z - p.z, id: e.pointerId };
+    hideTip();
+  } else {
+    orbit = { x: e.clientX, y: e.clientY, th: cam.th, ph: cam.ph, moved: false, it };
+    camGoal = null;
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size === 2) {
+    const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+    cam.r = Math.max(35, Math.min(210, pinch.r * pinch.d / Math.max(d, 1))); return;
+  }
+  if (drag && e.pointerId === drag.id) {
+    const p = groundPoint(e); if (!p) return; const o = drag.o;
+    o.x = Math.max(-58, Math.min(58, Math.round((p.x + drag.dx) * 2) / 2));
+    o.z = Math.max(-55, Math.min(21, Math.round((p.z + drag.dz) * 2) / 2));
+    syncItem(o); refresh(); return;
+  }
+  if (orbit) {
+    const dx = e.clientX - orbit.x, dy = e.clientY - orbit.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) orbit.moved = true;
+    cam.th = orbit.th - dx * 0.006; cam.ph = Math.max(0.28, Math.min(1.36, orbit.ph - dy * 0.005)); return;
+  }
+  if (e.pointerType === 'mouse') {
+    const it = pickItem(e); setHover(it);
+    if (it) showTip(it, e.clientX, e.clientY); else hideTip();
+    canvas.style.cursor = it ? (canEdit() ? 'grab' : 'pointer') : 'default';
+  }
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (drag && e.pointerId === drag.id) endDrag();
+  if (orbit && !orbit.moved) { if (orbit.it) select(orbit.it); else select(null); }
+  orbit = null;
+}
+function endDrag() { const o = drag.o; drag = null; const pr = itemProblems(o); if (pr.length && S.spotKnown) toast(`${o.name} is ${pr[0]}.`, 'bad'); refresh(); }
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerleave', () => { if (!drag) { setHover(null); hideTip(); } });
+canvas.addEventListener('wheel', e => { e.preventDefault(); camGoal = null; cam.r = Math.max(35, Math.min(210, cam.r * (1 + Math.sign(e.deltaY) * 0.09))); }, { passive: false });
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (book.classList.contains('open')) { toggleBook(false); return; } select(null); }
+  if ((e.key === 'r' || e.key === 'R' || e.key === 'e' || e.key === 'q') && S.selected && canEdit()) { rotateSel((e.shiftKey || e.key === 'q') ? -1 : 1); e.preventDefault(); }
+});
+function rotateSel(dir) {
+  const o = S.selected; if (!o || !canEdit()) return;
+  o.rot = ((Math.round(o.rot / (Math.PI / 4)) + dir) % 8 + 8) % 8 * (Math.PI / 4);
+  syncItem(o); refresh();
+}
+
+/* =========================================================
+   UI
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const book = $('book'), modal = $('modal'), modalInner = $('modalInner');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function setHover(it) { S.hover = it; paintRings(); }
+function select(it) {
+  S.selected = it; paintRings();
+  const sel = $('sel');
+  if (!it) { sel.hidden = true; return; }
+  sel.hidden = false; $('selName').textContent = it.name;
+  const pr = S.spotKnown ? itemProblems(it) : [];
+  $('selTip').textContent = pr.length ? `Problem: ${pr.join(', ')}. ` + it.tip : it.tip;
+  const rot = canEdit(); $('rotL').disabled = !rot; $('rotR').disabled = !rot;
+  $('rotL').style.opacity = $('rotR').style.opacity = rot ? 1 : 0.4;
+}
+function paintRings() {
+  ITEMS.forEach(o => {
+    const bad = S.spotKnown && S.phase === 'build' && itemProblems(o).length;
+    const isSel = S.selected === o, isHov = S.hover === o;
+    o.ring.visible = !!(bad || isSel || isHov);
+    o.ring.material.color.set(bad ? 0xff3b2f : isSel ? 0x26c438 : 0xffffff);
+    o.ring.material.opacity = isSel || bad ? 1 : 0.6;
+    o.label.visible = S.labels || isSel || isHov;
+  });
+}
+const tipEl = $('tip');
+function showTip(it, x, y) {
+  tipEl.innerHTML = `<strong>${esc(it.name)}</strong>${esc(it.tip)}`; tipEl.hidden = false;
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  tipEl.style.left = Math.min(window.innerWidth - w - 12, x + 16) + 'px';
+  tipEl.style.top = Math.min(window.innerHeight - h - 12, y + 16) + 'px';
+}
+function hideTip() { tipEl.hidden = true; }
+let toastT;
+function toast(msg, kind = '') { const t = $('toast'); t.textContent = msg; t.className = 'glass show ' + kind; clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
+
+function setPhase(p) {
+  S.phase = p;
+  const order = ['brief', 'arrive', 'build', 'live', 'debrief'], idx = order.indexOf(p);
+  document.querySelectorAll('.step').forEach(el => { const i = order.indexOf(el.dataset.p); el.classList.toggle('active', i === idx); el.classList.toggle('done', i < idx); });
+  $('check').hidden = !(p === 'build' || p === 'live' || p === 'debrief');
+  $('readyBtn').hidden = p !== 'build';
+  $('controls').hidden = p === 'brief';
+  select(S.selected); paintRings();
+}
+function fmtClock(m) { m = Math.round(m); let h = Math.floor(m / 60), mm = m % 60; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return [`${h}:${String(mm).padStart(2, '0')}`, ap]; }
+function renderClock() {
+  const [t, ap] = fmtClock(S.clock); $('clock').textContent = t; $('ampm').textContent = ap + ' · Sample event';
+  const due = $('due'); due.className = 'due';
+  if (S.phase === 'build') {
+    const left = Math.ceil(SHOW_READY - S.clock);
+    if (left > 0) { due.textContent = `Show ready in ${left} min`; if (left <= 10) due.classList.add('warn'); }
+    else { due.textContent = `Late by ${-left + 1} min`; due.classList.add('late'); }
+  } else if (S.phase === 'brief' || S.phase === 'arrive') due.textContent = 'Show ready 7:30';
+  else due.textContent = S.submitAt != null && S.submitAt <= SHOW_READY ? 'Show ready on time' : 'Show ready late';
+}
+
+function renderChecklist() {
+  const list = $('checkList');
+  if (!list.children.length) list.innerHTML = CHECKS.map(c => `<li data-c="${c.id}"><span class="ic"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg></span><span><span class="lbl">${esc(c.label)}</span><span class="hint"></span></span></li>`).join('');
+  const res = S.spotKnown ? (S.layout && S.phase !== 'build' ? S.layout.res : evalChecks()) : null;
+  let n = 0;
+  CHECKS.forEach((c, i) => {
+    const li = list.children[i]; const r = res && res[i];
+    li.classList.toggle('pass', !!(r && r.pass)); li.classList.toggle('locked', !res);
+    li.querySelector('.hint').textContent = r && !r.pass ? r.hint : '';
+    if (r && r.pass) n++;
+  });
+  $('checkCount').textContent = `${n}/${CHECKS.length}`;
+  $('checkBar').style.width = (n / CHECKS.length * 100) + '%';
+  $('checkToggle').textContent = $('check').classList.contains('collapsed') ? `Show checklist · ${n}/${CHECKS.length}` : 'Hide checklist';
+}
+function refresh() { paintRings(); renderChecklist(); if (S.selected) select(S.selected); }
+
+function renderBook() {
+  $('bookList').innerHTML = PLAYBOOK.map((p, i) => `<details class="pb"${i === 0 ? ' open' : ''}><summary><span class="n">${String(i + 1).padStart(2, '0')}</span><span><b>${esc(p.t)}</b><small>${esc(p.s)}</small></span><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></summary><ol>${p.d.map(d => `<li>${esc(d)}</li>`).join('')}</ol></details>`).join('');
+}
+function toggleBook(open) { book.classList.toggle('open', open); if (open) $('bookClose').focus(); }
+$('bookBtn').addEventListener('click', () => toggleBook(!book.classList.contains('open')));
+$('bookClose').addEventListener('click', () => toggleBook(false));
+$('labelsBtn').addEventListener('click', () => { S.labels = !S.labels; $('labelsBtn').setAttribute('aria-pressed', S.labels); paintRings(); });
+$('rotL').addEventListener('click', () => rotateSel(-1));
+$('rotR').addEventListener('click', () => rotateSel(1));
+$('checkToggle').addEventListener('click', () => { $('check').classList.toggle('collapsed'); renderChecklist(); });
+$('readyBtn').addEventListener('click', () => confirmReady());
+
+function showModal(html, wide) { modalInner.innerHTML = `<div class="card${wide ? ' wide' : ''}">${html}</div>`; modal.hidden = false; S.modal = true; hideTip(); modal.scrollTop = 0; const f = modal.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+function hideModal() { modal.hidden = true; S.modal = false; modalInner.innerHTML = ''; }
+const sleep = ms => new Promise(r => setTimeout(r, reduceMotion ? Math.min(ms, 150) : ms));
+
+function runCard(id) {
+  return new Promise(resolve => {
+    const c = CARDS[id];
+    showModal(`<div class="card-head"><div class="eyebrow"><span class="t">${c.time}</span><span class="tag${c.alert ? ' alert' : ''}">${esc(c.tag)}</span></div><h2>${esc(c.title)}</h2></div>
+      <div class="card-body"><p>${esc(c.body)}</p><div class="opts">${c.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${'ABCD'[i]}</span><span>${esc(o.t)}</span></button>`).join('')}</div><div id="fbSlot"></div></div>`);
+    modalInner.querySelectorAll('.opt').forEach(btn => btn.addEventListener('click', () => {
+      const i = +btn.dataset.i, pick = c.opts[i]; S.answers[id] = pick.s;
+      const best = c.opts.findIndex(o => o.s === 1);
+      modalInner.querySelectorAll('.opt').forEach((b, j) => { b.disabled = true; if (j === best) b.classList.add('good'); else if (j === i) b.classList.add(pick.s >= 0.5 ? 'partial' : 'bad'); else b.classList.add('dim'); });
+      const kind = pick.s === 1 ? 'good' : pick.s > 0 ? 'partial' : 'bad';
+      const verdict = kind === 'good' ? 'Right call' : kind === 'partial' ? 'Partly right' : 'Not this one';
+      $('fbSlot').innerHTML = `<div class="fb ${kind}"><span class="verdict">${verdict}</span><p>${esc(pick.fb)}</p><p class="lesson"><b>Standard:</b> ${esc(c.lesson)}</p></div><div class="actions" style="margin-top:14px"><button class="btn btn-go" id="cardNext">Continue</button></div>`;
+      $('cardNext').addEventListener('click', () => { hideModal(); resolve(pick.s); });
+      $('cardNext').focus({ preventScroll: true });
+    }));
+  });
+}
+
+/* =========================================================
+   FLOW
+   ========================================================= */
+function intro() {
+  setPhase('brief');
+  const best = readBest();
+  showModal(`<div class="card-head"><div class="eyebrow"><span>Field training</span><span class="sample">Sample event</span></div>
+    <h1>Build the <mark>show-ready</mark> site.</h1></div>
+    <div class="card-body">
+      <p>You’re leading a race-morning rental setup. Find your spot, build it to the UB standard before 7:30, then handle what the day throws at you. Every call you make is scored and explained.</p>
+      <dl class="sheet">
+        <div><dt>Event</dt><dd>Harbor Point Triathlon (sample)</dd></div>
+        <div><dt>Leave warehouse</dt><dd><b>5:00 AM</b> · 801 Penhorn Ave, Unit 6, Secaucus</dd></div>
+        <div><dt>Arrival</dt><dd><b>6:30 AM</b> · vendor load-in</dd></div>
+        <div><dt>Show ready</dt><dd><b>7:30 AM</b> · first riders 7:40</dd></div>
+        <div><dt>Vehicle</dt><dd>26′ box truck</dd></div>
+        <div><dt>Team</dt><dd>You (lead), 1 event staff, 1 mechanic</dd></div>
+        <div><dt>Bikes</dt><dd><b>20</b> rentals on 2 racks, helmets, repair</dd></div>
+        <div><dt>Production contact</dt><dd>On your ops plan · team only</dd></div>
+      </dl>
+      <div class="weights">
+        <div><b>50</b><span>Layout: your site against the 15-point setup standard</span></div>
+        <div><b>40</b><span>Decisions: 10 field situations, from arrival to close-out</span></div>
+        <div><b>10</b><span>On time: show ready by 7:30</span></div>
+      </div>
+      ${best != null ? `<p class="best">Your best so far: <b>${best}</b>/100</p>` : ''}
+      <div class="actions"><button class="btn btn-ghost" id="introBook">Read the playbook</button><button class="btn btn-go" id="introGo">Start shift</button></div>
+    </div>`, true);
+  $('introBook').addEventListener('click', () => toggleBook(true));
+  $('introGo').addEventListener('click', startShift);
+}
+
+async function startShift() {
+  hideModal(); toggleBook(false); S.busy = true;
+  setPhase('arrive'); S.clock = 6 * 60 + 28; renderClock();
+  const t = byId.truck; t.x = -14; t.z = -110; syncItem(t);
+  flyTo('arrive');
+  await animate(2600, k => { const e = 1 - Math.pow(1 - k, 3); t.z = -110 + (t.start.z + 110) * e; syncItem(t); });
+  t.z = t.start.z; syncItem(t);
+  S.clock = 6 * 60 + 30; renderClock();
+  toast('Arrived at 6:30. Gear is staged next to the truck.');
+  await sleep(700);
+  await runCard('arrive');
+  revealSpot();
+  await sleep(reduceMotion ? 100 : 1400);
+  await productionBrief();
+  S.clock = BUILD_START; setPhase('build'); S.busy = false; S.running = true;
+  if (window.innerWidth <= 760) $('check').classList.add('collapsed');
+  refresh(); renderClock();
+  toast('Clock is running. Drag the gear from staging into Spot B-12.', 'good');
+}
+function revealSpot() {
+  S.spotKnown = true; world.spot.visible = true; flyTo('build');
+  const b = world.beacon; animate(1800, k => { b.material.opacity = Math.sin(k * Math.PI) * 0.22; b.scale.y = 0.3 + k; }).then(() => { b.material.opacity = 0; });
+  refresh();
+}
+function productionBrief() {
+  return new Promise(res => {
+    showModal(`<div class="card-head"><div class="eyebrow"><span class="t">6:38 AM</span><span class="tag">Production confirmed</span></div><h2>You’re in Spot B-12, between Hydration and Medical.</h2></div>
+      <div class="card-body">
+        <ul class="brief-list">
+          <li>Footprint is <b>50′ × 36′</b>. The front faces the athlete walkway (south).</li>
+          <li class="warn">The east edge of the spot is a <b>marked fire lane</b>. Keep it completely clear.</li>
+          <li class="warn">Standing water on the north side from last night’s rain.</li>
+          <li>Unload in staging, then the truck can park <b>inside your spot</b>. Wind is from the <b>west</b>.</li>
+          <li>Show ready by <b>7:30 AM</b>. First riders expected at 7:40.</li>
+        </ul>
+        <div class="team-only"><b>Team only</b>Save the production contact in your phone. Never share organizer or production numbers with customers.</div>
+        <div class="actions"><button class="btn btn-go" id="pbGo">Start building</button></div>
+      </div>`);
+    $('pbGo').addEventListener('click', () => { hideModal(); res(); });
+  });
+}
+async function buildIncident(id) {
+  S.busy = true; S.running = false; select(null);
+  if (id === 'wind') { S.gust = 6; $('windTxt').textContent = 'Wind W 20 mph gusts'; }
+  if (id === 'vendor') {
+    const c = cart(); c.position.set(60, 0, -12); scene.add(c); S.cartMesh = c;
+    S.cart = { x: 13, z: -12, hw: 3.2, hd: 2.2, rot: 0 };
+    flyTo('build');
+    await animate(1600, k => { c.position.x = 60 + (13 - 60) * (1 - Math.pow(1 - k, 3)); });
+    refresh(); await sleep(500);
+  }
+  S.fired[id] = true;
+  await runCard(id);
+  if (id === 'wind') { toast('Weights on every leg. Use the truck as a wind block on the west side.'); }
+  if (id === 'vendor') {
+    toast('Production is moving the cart to its real spot.', 'good');
+    await sleep(900);
+    const c = S.cartMesh; await animate(1800, k => { c.position.x = 13 + 55 * k * k; });
+    scene.remove(c); S.cart = null; S.cartMesh = null; refresh();
+  }
+  S.busy = false; S.running = true;
+}
+function confirmReady() {
+  if (!canEdit()) return;
+  const res = evalChecks(), fails = res.filter(r => !r.pass).length;
+  if (!fails) return markReady();
+  S.running = false;
+  showModal(`<div class="card-head"><div class="eyebrow"><span class="t">${fmtClock(S.clock).join(' ')}</span><span class="tag alert">Final walk-through</span></div><h2>${fails} item${fails > 1 ? 's' : ''} on the setup standard still ${fails > 1 ? 'need' : 'needs'} work.</h2></div>
+    <div class="card-body"><ul class="brief-list">${res.filter(r => !r.pass).slice(0, 5).map(r => `<li class="warn">${esc(r.c.label)}</li>`).join('')}</ul>
+    <p>Riders arrive at 7:40. You can keep building, or open now and get scored on what you have.</p>
+    <div class="actions"><button class="btn btn-ghost" id="keepGo">Keep building</button><button class="btn btn-go" id="openNow">Mark show ready</button></div></div>`);
+  $('keepGo').addEventListener('click', () => { hideModal(); S.running = true; });
+  $('openNow').addEventListener('click', () => { hideModal(); markReady(); });
+}
+async function markReady() {
+  S.running = false; S.busy = true; S.submitAt = S.clock;
+  const res = evalChecks(); const pts = res.reduce((a, r) => a + (r.pass ? r.c.w : 0), 0);
+  S.layout = { res, pts, score: Math.round(pts / CHECK_TOTAL * 50) };
+  select(null); setPhase('live'); refresh(); renderClock();
+  toast(`Show ready at ${fmtClock(S.clock).join(' ')}. Layout scored ${S.layout.score}/50.`, 'good');
+  flyTo('live'); spawnQueue(4);
+  await sleep(1500);
+  const times = { flat: 465, notlisted: 472, line: 485, helmet: 570, contact: 615, weather: 700, countout: 810 };
+  for (const id of LIVE_CARDS) {
+    S.clock = times[id]; renderClock();
+    if (id === 'line') spawnQueue(10);
+    if (id === 'weather') S.stormGoal = 1;
+    if (id === 'countout') { clearQueue(); S.stormGoal = 0; }
+    await sleep(500);
+    await runCard(id);
+    if (id === 'weather') { S.stormGoal = 0; }
+    if (id === 'line') { clearQueue(); spawnQueue(4); }
+  }
+  clearQueue();
+  S.busy = false; debrief();
+}
+function decisionScore() {
+  const ids = ['arrive', ...BUILD_CARDS, ...LIVE_CARDS];
+  let got = 0, tot = 0; ids.forEach(id => { const w = CARD_WEIGHT[id] || 1; tot += w; got += w * (S.answers[id] || 0); });
+  return Math.round(got / tot * 40);
+}
+function timeScore() { const late = (S.submitAt || 999) - SHOW_READY; return late <= 0 ? 10 : late <= 10 ? 5 : 0; }
+function readBest() { try { const v = localStorage.getItem('ubTrainerBest'); return v == null ? null : +v; } catch (_) { return null; } }
+function writeBest(v) { try { const b = readBest(); if (b == null || v > b) localStorage.setItem('ubTrainerBest', String(v)); } catch (_) {} }
+function debrief() {
+  setPhase('debrief'); flyTo('debrief');
+  const L = S.layout.score, D = decisionScore(), Tm = timeScore(), total = L + D + Tm;
+  const prevBest = readBest(); writeBest(total);
+  const grade = total >= 90 ? ['Show-ready lead', 'You could run this site on your own. Help train the next crew.'] : total >= 75 ? ['Solid crew member', 'A couple of gaps to close. Review the missed items, then run it again.'] : total >= 60 ? ['Needs a walkthrough', 'The basics are there. Read the playbook and go again before your next event.'] : ['Shadow a lead first', 'Work your next event alongside an experienced lead, then try this again.'];
+  const C = 2 * Math.PI * 70, dash = C * total / 100;
+  const ids = ['arrive', ...BUILD_CARDS, ...LIVE_CARDS];
+  showModal(`<div class="card-head"><div class="eyebrow"><span class="t">Debrief</span><span class="tag">Harbor Point Triathlon · sample</span></div></div>
+    <div class="card-body">
+      <div class="deb-top">
+        <div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" stroke="rgba(255,255,255,0.08)" stroke-width="12" fill="none"/><circle cx="80" cy="80" r="70" stroke="#26C438" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${dash} ${C}"/></svg><div class="num"><div><b>${total}</b><span>of 100</span></div></div></div>
+        <div><p class="grade">${grade[0]}</p><p style="margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.5">${grade[1]}</p>
+          <div class="subs"><div><b>${L}<small>/50</small></b><span>Layout</span></div><div><b>${D}<small>/40</small></b><span>Decisions</span></div><div><b>${Tm}<small>/10</small></b><span>${S.submitAt <= SHOW_READY ? 'On time' : 'Late open'}</span></div></div>
+          ${prevBest != null ? `<p class="best" style="margin-top:10px">Previous best: <b>${prevBest}</b>/100</p>` : ''}</div>
+      </div>
+      <div class="deb-cols">
+        <div class="deb-col"><h4>Setup standard</h4><ul>${S.layout.res.map(r => `<li class="${r.pass ? 'ok' : ''}"><span>${esc(r.c.label)}${r.pass ? '' : `<small>${esc(r.c.fix)}</small>`}</span></li>`).join('')}</ul></div>
+        <div class="deb-col"><h4>Field decisions</h4><ul>${ids.map(id => { const s = S.answers[id] || 0; return `<li class="${s === 1 ? 'ok' : s > 0 ? 'mid' : ''}"><span>${esc(CARDS[id].tag)} · ${CARDS[id].time}${s === 1 ? '' : `<small>${esc(CARDS[id].lesson)}</small>`}</span></li>`; }).join('')}</ul></div>
+      </div>
+      <div class="actions"><button class="btn btn-ghost" id="dbLook">View the site</button><button class="btn btn-ghost" id="dbBook">Open playbook</button><button class="btn btn-go" id="dbAgain">Run it again</button></div>
+    </div>`, true);
+  $('dbLook').addEventListener('click', () => { hideModal(); toast('This is the site as you opened it. Use See debrief to go back.'); showAgainBtn(); });
+  $('dbBook').addEventListener('click', () => toggleBook(true));
+  $('dbAgain').addEventListener('click', resetAll);
+}
+function showAgainBtn() { const b = $('readyBtn'); b.hidden = false; b.textContent = 'See debrief'; b.onclick = () => { b.onclick = null; debrief(); }; }
+function resetAll() {
+  hideModal();
+  const b = $('readyBtn'); b.textContent = 'Mark show ready'; b.onclick = null;
+  ITEMS.forEach(o => { o.x = o.start.x; o.z = o.start.z; o.rot = o.start.rot; syncItem(o); });
+  Object.assign(S, { clock: 5 * 60, running: false, busy: false, spotKnown: false, answers: {}, fired: {}, selected: null, layout: null, submitAt: null, gust: 0, stormGoal: 0 });
+  $('windTxt').textContent = 'Wind W 8 mph';
+  world.spot.visible = false; clearQueue(); $('check').classList.remove('collapsed');
+  flyTo('far'); renderClock(); refresh(); intro();
+}
+let queue = [];
+function spawnQueue(n) {
+  clearQueue();
+  const t = byId.table, a = byId.div1, b = byId.div2;
+  const laneOk = isVert(a) && isVert(b) && Math.abs(a.x - b.x) >= 4 && Math.abs(a.x - b.x) <= 9;
+  const shirts = [0xff6a13, 0x1f5fa8, 0xe8e8e8, 0x7b3fb5, 0x00897b, 0xf2c230, 0xc62828];
+  for (let i = 0; i < n; i++) {
+    const p = person(shirts[i % shirts.length], { cap: rnd() > 0.6 ? 0xffffff : null });
+    let x, z;
+    if (laneOk) { x = (a.x + b.x) / 2 + (rnd() - 0.5) * 1.2; z = t.z + 3 + i * 2.1; }
+    else { x = t.x + (rnd() - 0.5) * 12; z = t.z + 3 + rnd() * 8 + i * 0.6; }
+    p.position.set(x, 0, Math.min(z, 31)); p.rotation.y = Math.PI + (rnd() - 0.5) * 0.4; scene.add(p); queue.push(p);
+  }
+}
+function clearQueue() { queue.forEach(p => scene.remove(p)); queue = []; }
+
+/* =========================================================
+   LOOP
+   ========================================================= */
+const anims = [];
+function animate(ms, fn) { return new Promise(res => { if (reduceMotion) { fn(1); res(); return; } anims.push({ t0: performance.now(), ms, fn, res }); }); }
+function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.fov = camera.aspect < 0.8 ? 55 : 40; camera.updateProjectionMatrix(); }
+window.addEventListener('resize', resize);
+let last = performance.now(), secAcc = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; const k = Math.min(1, (now - a.t0) / a.ms); a.fn(k); if (k >= 1) { anims.splice(i, 1); a.res(); } }
+  if (camGoal) {
+    const f = 1 - Math.pow(0.04, dt);
+    cam.t.lerp(camGoal.t, f); cam.r += (camGoal.r - cam.r) * f; cam.th += (camGoal.th - cam.th) * f; cam.ph += (camGoal.ph - cam.ph) * f;
+    if (Math.abs(camGoal.r - cam.r) < 0.05 && cam.t.distanceTo(camGoal.t) < 0.05) camGoal = null;
+  }
+  applyCam();
+
+  if (S.phase === 'build' && S.running && !S.modal) {
+    S.clock += dt / SEC_PER_MIN;
+    secAcc += dt; if (secAcc > 0.5) { secAcc = 0; renderClock(); }
+    if (!S.fired.wind && !S.busy && (S.clock >= 6 * 60 + 52 || ITEMS.filter(inSpot).length >= 5)) buildIncident('wind');
+    else if (S.fired.wind && !S.fired.vendor && !S.busy && S.clock >= 7 * 60 + 8) buildIncident('vendor');
+  }
+
+  const tt = now / 1000;
+  if (!reduceMotion) {
+    if (S.gust > 0) S.gust = Math.max(0, S.gust - dt);
+    const gust = S.gust > 0 ? 1 : 0, shake = gust * Math.sin(tt * 18) * 0.03;
+    const tg = byId.tent.g.userData.top; if (tg) tg.rotation.z = shake;
+    ['flag1', 'flag2'].forEach((id, i) => { const f = byId[id].g.userData.flag; if (f) { f.rotation.y = Math.sin(tt * (2.2 + gust * 4) + i) * (0.18 + gust * 0.25); } });
+    if (world.sock) world.sock.rotation.y = Math.sin(tt * 1.7) * (0.12 + gust * 0.2);
+    world.windArrows.forEach((a, i) => { a.position.x = -50 + ((tt * (4 + gust * 10) + i * 5) % 22); a.material.opacity = 0.5 + 0.5 * Math.sin(tt * 2 + i); });
+    world.walkers.forEach(p => {
+      p.position.x += p.userData.v * dt; if (p.position.x > 150) p.position.x = -150;
+      const ph = tt * p.userData.v * 1.4 + p.userData.ph; p.position.y = Math.abs(Math.sin(ph)) * 0.18;
+      const [l, r] = p.userData.legs; l.rotation.x = Math.sin(ph) * 0.45; r.rotation.x = -Math.sin(ph) * 0.45;
+    });
+    queue.forEach((p, i) => { p.position.y = Math.abs(Math.sin(tt * 1.5 + i)) * 0.05; });
+  }
+  ITEMS.forEach(o => { const goal = drag && drag.o === o ? 0.8 : 0; o.lift += (goal - o.lift) * Math.min(1, dt * 14); o.g.position.y = o.lift; });
+
+  S.storm += (S.stormGoal - S.storm) * Math.min(1, dt * 1.5);
+  scene.fog.color.copy(FOG_CLEAR).lerp(FOG_STORM, S.storm);
+  skyU.top.value.setHex(0x4f8fc9).lerp(new THREE.Color(0x39434d), S.storm);
+  skyU.bot.value.setHex(0xe9f0ee).lerp(new THREE.Color(0x8b949b), S.storm);
+  sun.intensity = 1.35 - S.storm * 0.9; hemi.intensity = 0.7 - S.storm * 0.25;
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+function boot() {
+  buildTextures(); buildMaterials(); buildWorld(); buildItems();
+  renderBook(); resize(); flyTo('far', true); renderClock(); refresh();
+  $('loading').hidden = true;
+  requestAnimationFrame(frame);
+  intro();
+}
+const fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 40px Poppins'), document.fonts.load('700 40px Poppins'), document.fonts.load('800 40px Poppins')]) : Promise.resolve();
+Promise.race([fontsReady, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
+  try { boot(); }
+  catch (err) { $('loading').innerHTML = '<span>This trainer needs WebGL. Try a recent desktop browser.</span>'; console.error(err); }
+});
+})();
+</script>
+
+</body>
+</html>
